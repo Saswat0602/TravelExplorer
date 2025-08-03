@@ -8,8 +8,8 @@ export default function TabLayout() {
 
   return (
     <>
-      <StatusBar style={theme.background === '#0F172A' ? 'light' : 'dark'} />
-            <Tabs
+      <StatusBar style="auto" backgroundColor={theme.background} />
+      <Tabs
         screenOptions={{
           tabBarActiveTintColor: theme.primary,
           tabBarInactiveTintColor: theme.textSecondary,
@@ -24,13 +24,14 @@ export default function TabLayout() {
           headerTitleStyle: {
             fontWeight: '600',
           },
-          headerShown: false,
+          headerShown: true,
         }}
       >
         <Tabs.Screen
           name="index"
           options={{
             title: 'Home',
+            headerShown: false,
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="home" size={size} color={color} />
             ),
@@ -40,6 +41,7 @@ export default function TabLayout() {
           name="explore"
           options={{
             title: 'Explore',
+            headerShown: false,
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="search" size={size} color={color} />
             ),
@@ -49,6 +51,7 @@ export default function TabLayout() {
           name="wishlist"
           options={{
             title: 'Wishlist',
+            headerShown: false,
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="heart" size={size} color={color} />
             ),
@@ -58,6 +61,7 @@ export default function TabLayout() {
           name="trips"
           options={{
             title: 'Trips',
+            headerShown: false,
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="map" size={size} color={color} />
             ),
@@ -67,6 +71,7 @@ export default function TabLayout() {
           name="profile"
           options={{
             title: 'Profile',
+            headerShown: false,
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="person" size={size} color={color} />
             ),

@@ -3,14 +3,14 @@ import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-    RefreshControl,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { CustomHeader } from '../../components/CustomHeader';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
 import { useAppSelector } from '../../hooks/useAppSelector';
 import { useTheme } from '../../hooks/useThemeColor';
@@ -23,15 +23,15 @@ export default function HomeScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const theme = useTheme();
-  
+
   // Add null checks for Redux state
   let user, currentWeather, isLoading, recentSearches;
-  
+
   try {
     const userState = useAppSelector((state: any) => state?.user);
     const weatherState = useAppSelector((state: any) => state?.weather);
     const uiState = useAppSelector((state: any) => state?.ui);
-    
+
     user = userState?.user;
     currentWeather = weatherState?.currentWeather;
     isLoading = weatherState?.isLoading || false;
@@ -51,7 +51,7 @@ export default function HomeScreen() {
   const getCurrentLocationWeather = async () => {
     try {
       dispatch(setLoading(true));
-      
+
       // Request location permission
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
@@ -146,7 +146,7 @@ export default function HomeScreen() {
             </Text>
           </View>
         </View>
-        
+
         <View style={styles.weatherDetails}>
           <View style={styles.weatherDetail}>
             <Ionicons name="water" size={16} color={theme.textSecondary} />
@@ -180,7 +180,7 @@ export default function HomeScreen() {
         <Ionicons name="search" size={24} color={theme.card} />
         <Text style={[styles.actionText, { color: theme.card }]}>Search Cities</Text>
       </TouchableOpacity>
-      
+
       <TouchableOpacity
         style={[styles.actionButton, { backgroundColor: theme.secondary }]}
         onPress={() => router.push('/wishlist' as any)}
@@ -188,7 +188,7 @@ export default function HomeScreen() {
         <Ionicons name="heart" size={24} color={theme.card} />
         <Text style={[styles.actionText, { color: theme.card }]}>My Wishlist</Text>
       </TouchableOpacity>
-      
+
       <TouchableOpacity
         style={[styles.actionButton, { backgroundColor: theme.accent }]}
         onPress={() => router.push('/trips' as any)}
@@ -221,48 +221,50 @@ export default function HomeScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
+      <CustomHeader title="Home" />
       <ScrollView
         style={{ flex: 1 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
-      <View style={styles.header}>
-        <Text style={[styles.greeting, { color: theme.text }]}>
-          {getGreeting()}, {user?.name || 'Traveler'}! 👋
-        </Text>
-        <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
-          Ready to explore the world?
-        </Text>
-      </View>
-
-      {renderWeatherCard()}
-      {renderQuickActions()}
-      {renderRecentSearches()}
-
-      <View style={styles.section}>
-        <Text style={[styles.sectionTitle, { color: theme.text }]}>Popular Destinations</Text>
-        <View style={styles.popularDestinations}>
-          {['Paris', 'Tokyo', 'New York', 'London', 'Rome', 'Barcelona'].map((city) => (
-            <TouchableOpacity
-              key={city}
-              style={[styles.destinationCard, { backgroundColor: theme.card }]}
-              onPress={() => handleRecentSearch(city)}
-            >
-              <Text style={[styles.destinationText, { color: theme.text }]}>{city}</Text>
-            </TouchableOpacity>
-          ))}
+        <View style={styles.header}>
+          <Text style={[styles.greeting, { color: theme.text }]}>
+            {getGreeting()}, {user?.name || 'Traveler'}! 👋
+          </Text>
+          <Text style={[styles.subtitle, { color: theme.textSecondary }]}>
+            Ready to explore the world?
+          </Text>
         </View>
-      </View>
+
+        {renderWeatherCard()}
+        {renderQuickActions()}
+        {renderRecentSearches()}
+
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Popular Destinations</Text>
+          <View style={styles.popularDestinations}>
+            {['Paris', 'Tokyo', 'New York', 'London', 'Rome', 'Barcelona'].map((city) => (
+              <TouchableOpacity
+                key={city}
+                style={[styles.destinationCard, { backgroundColor: theme.card }]}
+                onPress={() => handleRecentSearch(city)}
+              >
+                <Text style={[styles.destinationText, { color: theme.text }]}>{city}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    paddingTop: 20,
   },
   header: {
     padding: 20,
