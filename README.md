@@ -8,7 +8,8 @@
 5. [App Flow & Screen Structure](#app-flow--screen-structure)
 6. [Database Schema](#database-schema)
 7. [API Integration](#api-integration)
-8. [Implementation Plan](#implementation-plan)
+8. [API Configuration](#api-configuration)
+9. [Implementation Plan](#implementation-plan)
 
 ---
 
@@ -582,6 +583,70 @@ export const placesService = {
   }
 };
 ```
+
+---
+
+## 🔑 API Configuration
+
+### Required API Keys
+
+To use all features of the Travel Explorer app, you need to configure the following API keys:
+
+#### 1. RapidAPI GeoDB (for city search)
+- **Service**: [GeoDB Cities API](https://rapidapi.com/wirefreethought/api/geodb-cities)
+- **Usage**: City search and location data
+- **Free Tier**: 10,000 requests/month
+
+#### 2. Weather API (for weather information)
+- **Service**: [OpenWeatherMap API](https://openweathermap.org/api)
+- **Usage**: Current weather and forecasts
+- **Free Tier**: 1,000 calls/day
+
+#### 3. Foursquare API (for places)
+- **Service**: [Foursquare Places API](https://developer.foursquare.com/)
+- **Usage**: Place recommendations and details
+- **Free Tier**: 950 requests/day
+
+### Setup Instructions
+
+1. **Create Environment File**
+   Create a `.env` file in your project root:
+   ```bash
+   # RapidAPI GeoDB API Key
+   GEODB_API_KEY=your_rapidapi_key_here
+   
+   # Weather API Key
+   WEATHER_API_KEY=your_openweathermap_key_here
+   
+   # Foursquare API Key
+   FOURSQUARE_API_KEY=your_foursquare_key_here
+   ```
+
+2. **Get API Keys**
+   - **RapidAPI**: Sign up at [rapidapi.com](https://rapidapi.com), subscribe to GeoDB Cities API
+   - **OpenWeatherMap**: Sign up at [openweathermap.org](https://openweathermap.org/api)
+   - **Foursquare**: Sign up at [developer.foursquare.com](https://developer.foursquare.com/)
+
+3. **Restart Development Server**
+   After adding the `.env` file, restart your Expo development server:
+   ```bash
+   npx expo start --clear
+   ```
+
+### Troubleshooting
+
+If you encounter a **403 Forbidden** error:
+1. Check that your API key is correctly set in the `.env` file
+2. Verify the API key is valid and not expired
+3. Check if you've exceeded the free tier limits
+4. Ensure the API key is being loaded correctly in `app.config.ts`
+
+### Error Messages
+
+The app now provides specific error messages for common issues:
+- **"API key is invalid or expired"**: Check your API key configuration
+- **"Rate limit exceeded"**: Wait and try again later
+- **"No response from server"**: Check your internet connection
 
 ---
 
