@@ -34,6 +34,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     GEODB_API_KEY: process.env.GEODB_API_KEY,
     WEATHER_API_KEY: process.env.WEATHER_API_KEY,
     FOURSQUARE_API_KEY: process.env.FOURSQUARE_API_KEY,
+    PERPLEXITY_API_KEY: process.env.PERPLEXITY_API_KEY,
   },
   plugins: [
     'expo-router'
