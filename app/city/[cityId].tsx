@@ -1,0 +1,1252 @@
+import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  Dimensions,
+  FlatList,
+  Image,
+  Linking,
+  Modal,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  Share,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { useSelector } from 'react-redux';
+import CityDetailsSkeleton from '../../components/CityDetailsSkeleton';
+import { useAppDispatch } from '../../hooks/useAppDispatch';
+import { useTheme } from '../../hooks/useThemeColor';
+import { RootState } from '../../store';
+import { clearCityDetails, fetchCityDetails } from '../../store/slices/cityDetailsSlice';
+
+const { width, height } = Dimensions.get('window');
+const HEADER_HEIGHT = 60;
+const HERO_HEIGHT = 400;
+
+// Enhanced theme colors for travel app
+const travelTheme = {
+  primary: '#2E86AB',
+  secondary: '#A23B72',
+  accent: '#F18F01',
+  success: '#4CAF50',
+  warning: '#FF9800',
+  error: '#F44336',
+  surface: '#FFFFFF',
+  background: '#F8FAFC',
+  border: '#E2E8F0',
+  textPrimary: '#1A202C',
+  textSecondary: '#4A5568',
+  textMuted: '#718096',
+  overlay: 'rgba(0,0,0,0.4)',
+  cardShadow: 'rgba(0,0,0,0.1)',
+};
+
+export default function CityScreen() {
+  const { cityId } = useLocalSearchParams();
+  const theme = useTheme();
+  const router = useRouter();
+  const dispatch = useAppDispatch();
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [isFavorite, setIsFavorite] = useState(false);
+
+  const { currentCity, basicCityInfo, loading, error } = useSelector(
+    (state: RootState) => state.cityDetails
+  );
+
+  useEffect(() => {
+    if (cityId) {
+      dispatch(fetchCityDetails(cityId as string));
+    }
+
+    return () => {
+      dispatch(clearCityDetails());
+    };
+  }, [cityId, dispatch]);
+
+  const handleRefresh = () => {
+    if (cityId) {
+      dispatch(fetchCityDetails(cityId as string));
+    }
+  };
+
+  const shareCity = async () => {
+    try {
+      await Share.share({
+        message: `Check out ${currentCity?.name}! ${currentCity?.description}`,
+        title: `${currentCity?.name} - Travel Guide`,
+      });
+    } catch (error) {
+      console.error('Error sharing:', error);
+    }
+  };
+
+  const openMap = () => {
+    if (currentCity?.locationDetails.coordinates) {
+      const coords = currentCity.locationDetails.coordinates;
+      const url = Platform.OS === 'ios'
+        ? `maps://?q=${coords}`
+        : `geo:${coords}`;
+      Linking.openURL(url);
+    }
+  };
+
+  // Animations
+  const headerOpacity = scrollY.interpolate({
+    inputRange: [0, HERO_HEIGHT - HEADER_HEIGHT - 50, HERO_HEIGHT - HEADER_HEIGHT],
+    outputRange: [0, 0, 1],
+    extrapolate: 'clamp',
+  });
+
+  const heroImageTranslate = scrollY.interpolate({
+    inputRange: [0, HERO_HEIGHT],
+    outputRange: [0, -HERO_HEIGHT * 0.5],
+    extrapolate: 'clamp',
+  });
+
+  const heroScale = scrollY.interpolate({
+    inputRange: [-100, 0],
+    outputRange: [1.2, 1],
+    extrapolate: 'clamp',
+  });
+
+  // Render Functions
+  const renderHeroSection = () => (
+    <View style={styles.heroContainer}>
+      <Animated.View style={[
+        styles.heroImageContainer,
+        { transform: [{ translateY: heroImageTranslate }, { scale: heroScale }] }
+      ]}>
+        <Image
+          source={{
+            uri: currentCity?.heroImages?.[0] ||
+              'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=1200&h=800&fit=crop&q=80'
+          }}
+          style={styles.heroImage}
+          resizeMode="cover"
+        />
+        <LinearGradient
+          colors={['transparent', 'rgba(0,0,0,0.3)', 'rgba(0,0,0,0.7)']}
+          style={styles.heroGradient}
+        />
+      </Animated.View>
+
+      {/* Hero Controls */}
+      <View style={styles.heroControls}>
+        <TouchableOpacity style={styles.heroButton} onPress={() => router.back()}>
+          <Ionicons name="arrow-back" size={24} color="white" />
+        </TouchableOpacity>
+        <View style={styles.heroActions}>
+          <TouchableOpacity
+            style={[styles.heroButton, isFavorite && styles.favoriteActive]}
+            onPress={() => setIsFavorite(!isFavorite)}
+          >
+            <Ionicons
+              name={isFavorite ? "heart" : "heart-outline"}
+              size={24}
+              color={isFavorite ? "#FF6B6B" : "white"}
+            />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.heroButton} onPress={shareCity}>
+            <Ionicons name="share" size={24} color="white" />
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.heroButton} onPress={openMap}>
+            <Ionicons name="location" size={24} color="white" />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      {/* Hero Info */}
+      <View style={styles.heroInfo}>
+        <Text style={styles.cityName}>{currentCity?.name}</Text>
+        <Text style={styles.cityCountry}>{basicCityInfo?.country}</Text>
+        <View style={styles.cityStats}>
+          <View style={styles.statItem}>
+            <Ionicons name="people" size={14} color="rgba(255,255,255,0.8)" />
+            <Text style={styles.statText}>
+              {basicCityInfo?.population ?
+                `${(basicCityInfo.population / 1000000).toFixed(1)}M people` :
+                'Population data'
+              }
+            </Text>
+          </View>
+          <View style={styles.statDivider} />
+          <View style={styles.statItem}>
+            <Ionicons name="thermometer" size={14} color="rgba(255,255,255,0.8)" />
+            <Text style={styles.statText}>
+              {currentCity?.weatherInfo?.bestWeatherMonths?.[0] || 'Year-round'}
+            </Text>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+
+  const renderAnimatedHeader = () => (
+    <Animated.View style={[styles.animatedHeader, { opacity: headerOpacity }]}>
+      <TouchableOpacity style={styles.headerButton} onPress={() => router.back()}>
+        <Ionicons name="arrow-back" size={24} color={travelTheme.textPrimary} />
+      </TouchableOpacity>
+      <Text style={styles.headerTitle} numberOfLines={1}>
+        {currentCity?.name}
+      </Text>
+      <TouchableOpacity style={styles.headerButton} onPress={shareCity}>
+        <Ionicons name="share" size={24} color={travelTheme.textPrimary} />
+      </TouchableOpacity>
+    </Animated.View>
+  );
+
+  const renderOverviewCard = () => (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>About {currentCity?.name}</Text>
+      <Text style={styles.description}>{currentCity?.detailedDescription}</Text>
+
+      {currentCity?.highlights && currentCity.highlights.length > 0 && (
+        <View style={styles.highlightsContainer}>
+          <Text style={styles.sectionSubtitle}>Top Highlights</Text>
+          <View style={styles.highlightsList}>
+            {currentCity.highlights.slice(0, 5).map((highlight, index) => (
+              <View key={index} style={styles.highlightChip}>
+                <Ionicons name="checkmark-circle" size={16} color={travelTheme.success} />
+                <Text style={styles.highlightText}>{highlight}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+    </View>
+  );
+
+  const renderWeatherCard = () => (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <View style={styles.cardTitleContainer}>
+          <Ionicons name="partly-sunny" size={24} color={travelTheme.accent} />
+          <Text style={styles.cardTitle}>Weather & Best Time</Text>
+        </View>
+      </View>
+
+      <View style={styles.bestTimeContainer}>
+        <View style={styles.bestTimeCard}>
+          <Text style={styles.bestTimeSeason}>
+            {currentCity?.bestTimeToVisit?.season}
+          </Text>
+          <Text style={styles.bestTimeMonths}>
+            {currentCity?.bestTimeToVisit?.months}
+          </Text>
+          <Text style={styles.bestTimeTemp}>
+            {currentCity?.bestTimeToVisit?.temperature}
+          </Text>
+        </View>
+        <View style={styles.bestTimeDetails}>
+          <Text style={styles.bestTimeDescription}>
+            {currentCity?.bestTimeToVisit?.description}
+          </Text>
+        </View>
+      </View>
+
+      {currentCity?.weatherInfo?.seasons && (
+        <View style={styles.seasonsGrid}>
+          {currentCity.weatherInfo.seasons.slice(0, 4).map((season, index) => (
+            <View key={index} style={styles.seasonCard}>
+              <Text style={styles.seasonName}>{season.season}</Text>
+              <Text style={styles.seasonTemp}>{season.temperature}</Text>
+              <Text style={styles.seasonDesc} numberOfLines={2}>
+                {season.description}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+
+  const renderBudgetCard = () => (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <View style={styles.cardTitleContainer}>
+          <Ionicons name="wallet" size={24} color={travelTheme.accent} />
+          <Text style={styles.cardTitle}>Budget Guide</Text>
+        </View>
+      </View>
+
+      <View style={styles.budgetLevels}>
+        <View style={styles.budgetLevel}>
+          <View style={[styles.budgetIcon, { backgroundColor: '#E8F5E8' }]}>
+            <Ionicons name="walk" size={20} color={travelTheme.success} />
+          </View>
+          <View style={styles.budgetInfo}>
+            <Text style={styles.budgetLabel}>Backpacker</Text>
+            <Text style={styles.budgetAmount}>
+              {currentCity?.budgetInfo?.dailyBudget?.backpacker}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.budgetLevel}>
+          <View style={[styles.budgetIcon, { backgroundColor: '#FFF4E6' }]}>
+            <Ionicons name="business" size={20} color={travelTheme.accent} />
+          </View>
+          <View style={styles.budgetInfo}>
+            <Text style={styles.budgetLabel}>Mid-Range</Text>
+            <Text style={styles.budgetAmount}>
+              {currentCity?.budgetInfo?.dailyBudget?.midRange}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.budgetLevel}>
+          <View style={[styles.budgetIcon, { backgroundColor: '#F3E8FF' }]}>
+            <Ionicons name="diamond" size={20} color={travelTheme.secondary} />
+          </View>
+          <View style={styles.budgetInfo}>
+            <Text style={styles.budgetLabel}>Luxury</Text>
+            <Text style={styles.budgetAmount}>
+              {currentCity?.budgetInfo?.dailyBudget?.luxury}
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.budgetBreakdown}>
+        <View style={styles.budgetItem}>
+          <Ionicons name="bed" size={20} color={travelTheme.primary} />
+          <View style={styles.budgetItemInfo}>
+            <Text style={styles.budgetItemLabel}>Accommodation</Text>
+            <Text style={styles.budgetItemValue}>
+              {currentCity?.budgetInfo?.accommodation?.hotel}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.budgetItem}>
+          <Ionicons name="restaurant" size={20} color={travelTheme.primary} />
+          <View style={styles.budgetItemInfo}>
+            <Text style={styles.budgetItemLabel}>Food</Text>
+            <Text style={styles.budgetItemValue}>
+              {currentCity?.budgetInfo?.food?.restaurant}
+            </Text>
+          </View>
+        </View>
+        <View style={styles.budgetItem}>
+          <Ionicons name="car" size={20} color={travelTheme.primary} />
+          <View style={styles.budgetItemInfo}>
+            <Text style={styles.budgetItemLabel}>Transport</Text>
+            <Text style={styles.budgetItemValue}>
+              {currentCity?.budgetInfo?.transportation?.local}
+            </Text>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+
+  const renderAttractionsCard = () => (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <View style={styles.cardTitleContainer}>
+          <Ionicons name="location" size={24} color={travelTheme.accent} />
+          <Text style={styles.cardTitle}>Top Attractions</Text>
+        </View>
+        <TouchableOpacity>
+          <Text style={styles.seeAllButton}>See All</Text>
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.attractionsScroll}>
+        {currentCity?.attractions?.slice(0, 5).map((attraction, index) => (
+          <TouchableOpacity key={index} style={styles.attractionCard}>
+            <Image
+              source={{ uri: attraction.imageUrl }}
+              style={styles.attractionImage}
+              resizeMode="cover"
+            />
+            <LinearGradient
+              colors={['transparent', 'rgba(0,0,0,0.7)']}
+              style={styles.attractionGradient}
+            />
+            <View style={styles.attractionInfo}>
+              <View style={styles.attractionRating}>
+                <Ionicons name="star" size={12} color="#FFD700" />
+                <Text style={styles.ratingText}>{attraction.rating}</Text>
+              </View>
+              <Text style={styles.attractionName} numberOfLines={2}>
+                {attraction.name}
+              </Text>
+              <Text style={styles.attractionCategory}>{attraction.category}</Text>
+              <View style={styles.attractionMeta}>
+                <Text style={styles.attractionTime}>{attraction.estimatedTime}</Text>
+                <Text style={styles.attractionFee}>{attraction.entryFee}</Text>
+              </View>
+            </View>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+
+  const renderCuisineCard = () => (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <View style={styles.cardTitleContainer}>
+          <Ionicons name="restaurant" size={24} color={travelTheme.accent} />
+          <Text style={styles.cardTitle}>Local Cuisine</Text>
+        </View>
+      </View>
+
+      <View style={styles.cuisineGrid}>
+        {currentCity?.localCuisine?.slice(0, 4).map((dish, index) => (
+          <View key={index} style={styles.cuisineCard}>
+            <Image
+              source={{ uri: dish.imageUrl }}
+              style={styles.cuisineImage}
+              resizeMode="cover"
+            />
+            <View style={styles.cuisineInfo}>
+              <View style={styles.cuisineHeader}>
+                <Text style={styles.cuisineName} numberOfLines={1}>{dish.name}</Text>
+                {dish.mustTry && (
+                  <View style={styles.mustTryBadge}>
+                    <Text style={styles.mustTryText}>Must Try</Text>
+                  </View>
+                )}
+              </View>
+              <Text style={styles.cuisinePrice}>{dish.price}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+
+  const renderImageGallery = () => (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <View style={styles.cardTitleContainer}>
+          <Ionicons name="images" size={24} color={travelTheme.accent} />
+          <Text style={styles.cardTitle}>Photo Gallery</Text>
+        </View>
+      </View>
+
+      <FlatList
+        data={[...currentCity?.heroImages || [], ...currentCity?.imageUrls || []]}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={width * 0.8}
+        decelerationRate="fast"
+        renderItem={({ item, index }) => (
+          <TouchableOpacity
+            onPress={() => setSelectedImage(item)}
+            style={styles.galleryImageContainer}
+          >
+            <Image
+              source={{ uri: item }}
+              style={styles.galleryImage}
+              resizeMode="cover"
+            />
+          </TouchableOpacity>
+        )}
+        onMomentumScrollEnd={(event) => {
+          const index = Math.round(event.nativeEvent.contentOffset.x / (width * 0.8));
+          setActiveImageIndex(index);
+        }}
+      />
+
+      <View style={styles.galleryIndicators}>
+        {[...currentCity?.heroImages || [], ...currentCity?.imageUrls || []].map((_, index) => (
+          <View
+            key={index}
+            style={[
+              styles.indicator,
+              index === activeImageIndex && styles.activeIndicator
+            ]}
+          />
+        ))}
+      </View>
+    </View>
+  );
+
+  const renderTravelTipsCard = () => (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <View style={styles.cardTitleContainer}>
+          <Ionicons name="bulb" size={24} color={travelTheme.accent} />
+          <Text style={styles.cardTitle}>Travel Tips</Text>
+        </View>
+      </View>
+
+      <View style={styles.tipsContainer}>
+        {currentCity?.travelTips?.planning?.slice(0, 3).map((tip, index) => (
+          <View key={index} style={styles.tipItem}>
+            <View style={styles.tipIcon}>
+              <Ionicons name="checkmark" size={16} color={travelTheme.success} />
+            </View>
+            <Text style={styles.tipText}>{tip}</Text>
+          </View>
+        ))}
+      </View>
+
+      <TouchableOpacity style={styles.viewMoreButton}>
+        <Text style={styles.viewMoreText}>View All Tips</Text>
+        <Ionicons name="chevron-forward" size={16} color={travelTheme.primary} />
+      </TouchableOpacity>
+    </View>
+  );
+
+  const renderActionButtons = () => (
+    <View style={styles.actionContainer}>
+      <TouchableOpacity
+        style={[styles.actionButton, styles.primaryAction]}
+        onPress={() => router.push(`/city/${cityId}/places`)}
+      >
+        <Ionicons name="map" size={20} color="white" />
+        <Text style={styles.actionButtonText}>Explore Places</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.actionButton, styles.secondaryAction]}
+        onPress={() => router.push('/create-trip')}
+      >
+        <Ionicons name="calendar" size={20} color={travelTheme.primary} />
+        <Text style={[styles.actionButtonText, { color: travelTheme.primary }]}>Plan Trip</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  if (loading) {
+    return <CityDetailsSkeleton />;
+  }
+
+  if (error) {
+    return (
+      <View style={styles.container}>
+        <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
+        <View style={styles.errorContainer}>
+          <Ionicons name="alert-circle" size={64} color={travelTheme.error} />
+          <Text style={styles.errorTitle}>Oops! Something went wrong</Text>
+          <Text style={styles.errorText}>{error}</Text>
+          <TouchableOpacity style={styles.retryButton} onPress={handleRefresh}>
+            <Text style={styles.retryButtonText}>Try Again</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+
+  if (!currentCity || !basicCityInfo) {
+    return (
+      <View style={styles.container}>
+        <View style={styles.errorContainer}>
+          <Ionicons name="location-outline" size={64} color={travelTheme.textMuted} />
+          <Text style={styles.errorTitle}>City not found</Text>
+          <Text style={styles.errorText}>We couldn't find information about this destination.</Text>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <StatusBar translucent backgroundColor="transparent" barStyle="light-content" />
+
+      {renderAnimatedHeader()}
+
+      <ScrollView
+        style={styles.scrollView}
+        refreshControl={
+          <RefreshControl refreshing={loading} onRefresh={handleRefresh} />
+        }
+        showsVerticalScrollIndicator={false}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: false }
+        )}
+        scrollEventThrottle={16}
+      >
+        {renderHeroSection()}
+
+        <View style={styles.content}>
+          {renderOverviewCard()}
+          {renderWeatherCard()}
+          {renderBudgetCard()}
+          {renderAttractionsCard()}
+          {renderCuisineCard()}
+          {renderImageGallery()}
+          {renderTravelTipsCard()}
+          {renderActionButtons()}
+        </View>
+      </ScrollView>
+
+      {/* Image Modal */}
+      <Modal
+        visible={!!selectedImage}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSelectedImage(null)}
+      >
+        <View style={styles.modalContainer}>
+          <TouchableOpacity
+            style={styles.modalBackground}
+            onPress={() => setSelectedImage(null)}
+          />
+          <View style={styles.modalContent}>
+            <TouchableOpacity
+              style={styles.modalCloseButton}
+              onPress={() => setSelectedImage(null)}
+            >
+              <Ionicons name="close" size={24} color="white" />
+            </TouchableOpacity>
+            {selectedImage && (
+              <Image
+                source={{ uri: selectedImage }}
+                style={styles.modalImage}
+                resizeMode="contain"
+              />
+            )}
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: travelTheme.background,
+  },
+  scrollView: {
+    flex: 1,
+  },
+
+  // Animated Header
+  animatedHeader: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: HEADER_HEIGHT + 40,
+    backgroundColor: travelTheme.surface,
+    zIndex: 1000,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    paddingBottom: 12,
+    paddingHorizontal: 20,
+    paddingTop: 40,
+    elevation: 4,
+    shadowColor: travelTheme.cardShadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  headerButton: {
+    padding: 8,
+  },
+  headerTitle: {
+    flex: 1,
+    fontSize: 18,
+    fontWeight: '600',
+    color: travelTheme.textPrimary,
+    textAlign: 'center',
+    marginHorizontal: 8,
+  },
+
+  // Hero Section
+  heroContainer: {
+    height: HERO_HEIGHT,
+    position: 'relative',
+  },
+  heroImageContainer: {
+    width: '100%',
+    height: '100%',
+    position: 'absolute',
+  },
+  heroImage: {
+    width: '100%',
+    height: '100%',
+  },
+  heroGradient: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 200,
+  },
+  heroControls: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingTop: 50,
+    paddingHorizontal: 20,
+  },
+  heroButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backdropFilter: 'blur(10px)',
+  },
+  favoriteActive: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+  },
+  heroActions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  heroInfo: {
+    position: 'absolute',
+    bottom: 30,
+    left: 20,
+    right: 20,
+  },
+  cityName: {
+    fontSize: 32,
+    fontWeight: '700',
+    color: 'white',
+    marginBottom: 4,
+    textShadowColor: 'rgba(0,0,0,0.3)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  cityCountry: {
+    fontSize: 18,
+    color: 'rgba(255,255,255,0.9)',
+    marginBottom: 12,
+    fontWeight: '500',
+  },
+  cityStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  statItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  statText: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.8)',
+    marginLeft: 6,
+    fontWeight: '500',
+  },
+  statDivider: {
+    width: 1,
+    height: 16,
+    backgroundColor: 'rgba(255,255,255,0.4)',
+    marginHorizontal: 16,
+  },
+
+  // Content
+  content: {
+    padding: 20,
+    paddingTop: 0,
+  },
+
+  // Cards
+  card: {
+    backgroundColor: travelTheme.surface,
+    borderRadius: 16,
+    padding: 20,
+    marginBottom: 16,
+    elevation: 2,
+    shadowColor: travelTheme.cardShadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+  },
+  cardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  cardTitleContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  cardTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: travelTheme.textPrimary,
+    marginLeft: 8,
+  },
+  seeAllButton: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: travelTheme.primary,
+  },
+
+  // Overview Card
+  description: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: travelTheme.textSecondary,
+    marginBottom: 20,
+  },
+  highlightsContainer: {
+    marginTop: 4,
+  },
+  sectionSubtitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: travelTheme.textPrimary,
+    marginBottom: 12,
+  },
+  highlightsList: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  highlightChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: `${travelTheme.success}15`,
+    borderRadius: 20,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  },
+  highlightText: {
+    fontSize: 14,
+    color: travelTheme.success,
+    fontWeight: '500',
+    marginLeft: 6,
+  },
+
+  // Weather Card
+  bestTimeContainer: {
+    flexDirection: 'row',
+    marginBottom: 20,
+  },
+  bestTimeCard: {
+    backgroundColor: `${travelTheme.primary}15`,
+    borderRadius: 12,
+    padding: 16,
+    marginRight: 16,
+    minWidth: 120,
+    alignItems: 'center',
+  },
+  bestTimeSeason: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: travelTheme.primary,
+    marginBottom: 4,
+  },
+  bestTimeMonths: {
+    fontSize: 12,
+    color: travelTheme.textSecondary,
+    marginBottom: 8,
+  },
+  bestTimeTemp: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: travelTheme.textPrimary,
+  },
+  bestTimeDetails: {
+    flex: 1,
+    justifyContent: 'center',
+  },
+  bestTimeDescription: {
+    fontSize: 14,
+    lineHeight: 20,
+    color: travelTheme.textSecondary,
+  },
+  seasonsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  seasonCard: {
+    flex: 1,
+    minWidth: '47%',
+    backgroundColor: travelTheme.background,
+    borderRadius: 12,
+    padding: 12,
+    alignItems: 'center',
+  },
+  seasonName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: travelTheme.textPrimary,
+    marginBottom: 4,
+  },
+  seasonTemp: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: travelTheme.accent,
+    marginBottom: 4,
+  },
+  seasonDesc: {
+    fontSize: 11,
+    color: travelTheme.textMuted,
+    textAlign: 'center',
+    lineHeight: 14,
+  },
+
+  // Budget Card
+  budgetLevels: {
+    gap: 12,
+    marginBottom: 20,
+  },
+  budgetLevel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: travelTheme.background,
+    borderRadius: 12,
+    padding: 16,
+  },
+  budgetIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  budgetInfo: {
+    flex: 1,
+  },
+  budgetLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: travelTheme.textSecondary,
+    marginBottom: 2,
+  },
+  budgetAmount: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: travelTheme.textPrimary,
+  },
+  budgetBreakdown: {
+    borderTopWidth: 1,
+    borderTopColor: travelTheme.border,
+    paddingTop: 16,
+    gap: 12,
+  },
+  budgetItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  budgetItemInfo: {
+    marginLeft: 12,
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  budgetItemLabel: {
+    fontSize: 14,
+    color: travelTheme.textSecondary,
+  },
+  budgetItemValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: travelTheme.textPrimary,
+  },
+
+  // Attractions Card
+  attractionsScroll: {
+    marginHorizontal: -20,
+    paddingHorizontal: 20,
+  },
+  attractionCard: {
+    width: 200,
+    height: 280,
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginRight: 12,
+    position: 'relative',
+  },
+  attractionImage: {
+    width: '100%',
+    height: '100%',
+  },
+  attractionGradient: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 120,
+  },
+  attractionInfo: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 12,
+  },
+  attractionRating: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    marginBottom: 8,
+  },
+  ratingText: {
+    fontSize: 12,
+    color: 'white',
+    fontWeight: '600',
+    marginLeft: 4,
+  },
+  attractionName: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: 'white',
+    marginBottom: 2,
+  },
+  attractionCategory: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.8)',
+    marginBottom: 8,
+  },
+  attractionMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  attractionTime: {
+    fontSize: 11,
+    color: 'rgba(255,255,255,0.7)',
+  },
+  attractionFee: {
+    fontSize: 11,
+    color: 'rgba(255,255,255,0.7)',
+    fontWeight: '600',
+  },
+
+  // Cuisine Card
+  cuisineGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  cuisineCard: {
+    flex: 1,
+    minWidth: '47%',
+    backgroundColor: travelTheme.background,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  cuisineImage: {
+    width: '100%',
+    height: 80,
+  },
+  cuisineInfo: {
+    padding: 8,
+  },
+  cuisineHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  cuisineName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: travelTheme.textPrimary,
+    flex: 1,
+  },
+  mustTryBadge: {
+    backgroundColor: travelTheme.accent,
+    borderRadius: 8,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  mustTryText: {
+    fontSize: 10,
+    color: 'white',
+    fontWeight: '600',
+  },
+  cuisinePrice: {
+    fontSize: 12,
+    color: travelTheme.textSecondary,
+    fontWeight: '500',
+  },
+
+  // Image Gallery
+  galleryImageContainer: {
+    width: width * 0.8,
+    height: 200,
+    marginRight: 12,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  galleryImage: {
+    width: '100%',
+    height: '100%',
+  },
+  galleryIndicators: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 12,
+    gap: 6,
+  },
+  indicator: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: travelTheme.border,
+  },
+  activeIndicator: {
+    backgroundColor: travelTheme.primary,
+  },
+
+  // Travel Tips Card
+  tipsContainer: {
+    gap: 12,
+    marginBottom: 16,
+  },
+  tipItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  tipIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: `${travelTheme.success}15`,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+    marginTop: 2,
+  },
+  tipText: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
+    color: travelTheme.textSecondary,
+  },
+  viewMoreButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderTopWidth: 1,
+    borderTopColor: travelTheme.border,
+  },
+  viewMoreText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: travelTheme.primary,
+    marginRight: 4,
+  },
+
+  // Action Buttons
+  actionContainer: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 8,
+    marginBottom: 40,
+  },
+  actionButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 16,
+    borderRadius: 16,
+    elevation: 1,
+    shadowColor: travelTheme.cardShadow,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+  },
+  primaryAction: {
+    backgroundColor: travelTheme.primary,
+  },
+  secondaryAction: {
+    backgroundColor: travelTheme.surface,
+    borderWidth: 1.5,
+    borderColor: travelTheme.primary,
+  },
+  actionButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: 'white',
+    marginLeft: 8,
+  },
+
+  // Error States
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 40,
+  },
+  errorTitle: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: travelTheme.textPrimary,
+    marginTop: 20,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  errorText: {
+    fontSize: 16,
+    color: travelTheme.textSecondary,
+    textAlign: 'center',
+    lineHeight: 22,
+    marginBottom: 32,
+  },
+  retryButton: {
+    backgroundColor: travelTheme.primary,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+  },
+  retryButtonText: {
+    color: 'white',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+
+  // Modal
+  modalContainer: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.9)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  modalContent: {
+    width: width * 0.9,
+    height: height * 0.8,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalCloseButton: {
+    position: 'absolute',
+    top: -50,
+    right: 10,
+    zIndex: 1,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 12,
+  },
+});
