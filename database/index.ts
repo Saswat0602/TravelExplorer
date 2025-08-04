@@ -1,0 +1,161 @@
+import { setDatabaseConfig } from './db';
+import * as appSettingsRepo from './Repository/appSettingsRepository';
+import * as cityRepo from './Repository/cityRepository';
+import * as placeRepo from './Repository/placeRepository';
+import * as searchHistoryRepo from './Repository/searchHistoryRepository';
+import * as tripRepo from './Repository/tripRepository';
+import * as userRepo from './Repository/userRepository';
+import * as wishlistRepo from './Repository/wishlistRepository';
+
+export interface DatabaseService {
+    init(): Promise<void>;
+    createUser(name: string): Promise<number>;
+    getUser(): Promise<any>;
+    updateUserName(id: number, name: string): Promise<void>;
+    saveCity(city: any): Promise<void>;
+    getCities(): Promise<any[]>;
+    savePlace(place: any): Promise<void>;
+    getPlaces(): Promise<any[]>;
+    addToWishlist(userId: number, itemType: string, itemId: string, name: string): Promise<void>;
+    getWishlist(userId: number): Promise<any[]>;
+    removeFromWishlist(userId: number, itemType: string, itemId: string): Promise<void>;
+    createTrip(trip: any): Promise<number>;
+    getTrips(userId: number): Promise<any[]>;
+    updateTrip(trip: any): Promise<void>;
+    deleteTrip(tripId: number): Promise<void>;
+    addPlaceToTrip(tripId: number, placeId: string, dayNumber: number, orderIndex: number): Promise<void>;
+    getTripPlaces(tripId: number): Promise<any[]>;
+    saveSearchHistory(userId: number, query: string, resultCityId?: string): Promise<void>;
+    getSearchHistory(userId: number): Promise<any[]>;
+    clearSearchHistory(userId: number): Promise<void>;
+    saveAppSettings(userId: number, settings: any): Promise<void>;
+    getAppSettings(userId: number): Promise<any>;
+    clearAllData(): Promise<void>;
+}
+
+class SQLiteDatabaseService implements DatabaseService {
+    async init(): Promise<void> {
+        try {
+            await setDatabaseConfig('travelexplorer.db');
+
+            // Create all tables using repositories
+            await userRepo.createUserTable();
+            await cityRepo.createCityTable();
+            await placeRepo.createPlaceTable();
+            await wishlistRepo.createWishlistTable();
+            await tripRepo.createTripTable();
+            await tripRepo.createTripPlacesTable();
+            await searchHistoryRepo.createSearchHistoryTable();
+            await appSettingsRepo.createAppSettingsTable();
+
+        } catch (error) {
+            console.error('❌ Database initialization error:', error);
+            throw error;
+        }
+    }
+
+    async createUser(name: string): Promise<number> {
+        return await userRepo.insertUser(name);
+    }
+
+    async getUser(): Promise<any> {
+        return await userRepo.getLatestUser();
+    }
+
+    async updateUserName(id: number, name: string): Promise<void> {
+        return await userRepo.updateUserName(id, name);
+    }
+
+    async saveCity(city: any): Promise<void> {
+        return await cityRepo.insertCity(city);
+    }
+
+    async getCities(): Promise<any[]> {
+        return await cityRepo.getAllCities();
+    }
+
+    async savePlace(place: any): Promise<void> {
+        return await placeRepo.insertPlace(place);
+    }
+
+    async getPlaces(): Promise<any[]> {
+        return await placeRepo.getAllPlaces();
+    }
+
+    async addToWishlist(userId: number, itemType: string, itemId: string, name: string): Promise<void> {
+        return await wishlistRepo.addToWishlist(userId, itemType, itemId, name);
+    }
+
+    async getWishlist(userId: number): Promise<any[]> {
+        return await wishlistRepo.getWishlistByUser(userId);
+    }
+
+    async removeFromWishlist(userId: number, itemType: string, itemId: string): Promise<void> {
+        return await wishlistRepo.removeFromWishlist(userId, itemType, itemId);
+    }
+
+    async createTrip(trip: any): Promise<number> {
+        return await tripRepo.createTrip(trip);
+    }
+
+    async getTrips(userId: number): Promise<any[]> {
+        return await tripRepo.getTripsByUser(userId);
+    }
+
+    async updateTrip(trip: any): Promise<void> {
+        return await tripRepo.updateTrip(trip);
+    }
+
+    async deleteTrip(tripId: number): Promise<void> {
+        return await tripRepo.deleteTrip(tripId);
+    }
+
+    async addPlaceToTrip(tripId: number, placeId: string, dayNumber: number, orderIndex: number): Promise<void> {
+        return await tripRepo.addPlaceToTrip(tripId, placeId, dayNumber, orderIndex);
+    }
+
+    async getTripPlaces(tripId: number): Promise<any[]> {
+        return await tripRepo.getTripPlaces(tripId);
+    }
+
+    async saveSearchHistory(userId: number, query: string, resultCityId?: string): Promise<void> {
+        return await searchHistoryRepo.saveSearchHistory(userId, query, resultCityId);
+    }
+
+    async getSearchHistory(userId: number): Promise<any[]> {
+        return await searchHistoryRepo.getSearchHistoryByUser(userId);
+    }
+
+    async clearSearchHistory(userId: number): Promise<void> {
+        return await searchHistoryRepo.clearUserSearchHistory(userId);
+    }
+
+    async saveAppSettings(userId: number, settings: any): Promise<void> {
+        return await appSettingsRepo.saveAppSettings(userId, settings);
+    }
+
+    async getAppSettings(userId: number): Promise<any> {
+        return await appSettingsRepo.getAppSettingsByUser(userId);
+    }
+
+    async clearAllData(): Promise<void> {
+        try {
+            await userRepo.deleteAllUsers();
+            await cityRepo.deleteAllCities();
+            await placeRepo.deleteAllPlaces();
+            await wishlistRepo.deleteAllWishlistItems();
+            await tripRepo.deleteAllTrips();
+            await searchHistoryRepo.deleteAllSearchHistory();
+            await appSettingsRepo.deleteAllAppSettings();
+        } catch (error) {
+            console.error('❌ Error clearing database data:', error);
+            throw error;
+        }
+    }
+}
+
+export const databaseService = new SQLiteDatabaseService();
+
+// Export all repositories for direct access
+export { appSettingsRepo, cityRepo, placeRepo, searchHistoryRepo, tripRepo, userRepo, wishlistRepo };
+
