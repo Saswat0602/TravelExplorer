@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import {
-    Alert,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { databaseService } from '../database';
 import { useAppDispatch } from '../hooks/useAppDispatch';
@@ -20,7 +20,7 @@ export default function SetupProfileScreen() {
   const [loading, setLoading] = useState(false);
   const theme = useTheme();
   const dispatch = useAppDispatch();
-  
+
   const handleSubmit = async () => {
     if (!name.trim()) {
       Alert.alert('Error', 'Please enter your name');
@@ -31,7 +31,7 @@ export default function SetupProfileScreen() {
     try {
       // Create user in database
       const userId = await databaseService.createUser(name.trim());
-      
+
       // Create user object
       const user = {
         id: userId,
@@ -46,7 +46,6 @@ export default function SetupProfileScreen() {
         dispatch(setUser(user));
         dispatch(setAuthenticated(true));
         dispatch(setOnboardingComplete());
-        console.log('✅ Redux state updated successfully');
       } catch (reduxError) {
         console.error('Redux dispatch error:', reduxError);
         // If Redux fails, we can still proceed since user is created in database
@@ -76,7 +75,7 @@ export default function SetupProfileScreen() {
         <View style={styles.inputContainer}>
           <Text style={[styles.label, { color: theme.text }]}>Name *</Text>
           <TextInput
-            style={[styles.input, { 
+            style={[styles.input, {
               backgroundColor: theme.card,
               color: theme.text,
               borderColor: theme.border
@@ -93,7 +92,7 @@ export default function SetupProfileScreen() {
         <View style={styles.inputContainer}>
           <Text style={[styles.label, { color: theme.text }]}>Email (Optional)</Text>
           <TextInput
-            style={[styles.input, { 
+            style={[styles.input, {
               backgroundColor: theme.card,
               color: theme.text,
               borderColor: theme.border
@@ -177,4 +176,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-}); 
+});
