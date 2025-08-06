@@ -15,6 +15,7 @@ export interface City {
 
 export const cityService = {
   searchCities: async (query: string): Promise<City[]> => {
+    const startTime = console.time('City Search API');
     try {
       // Check if API key is configured
       if (!GEODB_API_KEY) {
@@ -39,6 +40,8 @@ export const cityService = {
         }
       );
       
+      console.timeEnd('City Search API');
+      
       return response.data.data.map((city: any) => ({
         id: city.id.toString(),
         name: city.city,
@@ -49,6 +52,7 @@ export const cityService = {
         region: city.region,
       }));
     } catch (error: any) {
+      console.timeEnd('City Search API');
       console.error('Error searching cities:', error);
       
       if (error.response) {
@@ -75,6 +79,7 @@ export const cityService = {
   },
 
   getCityDetails: async (cityId: string): Promise<City> => {
+    const startTime = console.time('City Details API');
     try {
       // Check if API key is configured
       if (!GEODB_API_KEY) {
@@ -91,6 +96,8 @@ export const cityService = {
         }
       );
       
+      console.timeEnd('City Details API');
+      
       const city = response.data.data;
       return {
         id: city.id.toString(),
@@ -102,6 +109,7 @@ export const cityService = {
         region: city.region,
       };
     } catch (error: any) {
+      console.timeEnd('City Details API');
       console.error('Error getting city details:', error);
       
       if (error.response) {

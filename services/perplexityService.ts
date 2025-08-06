@@ -218,6 +218,7 @@ const generateImageUrls = (cityName: string, category: string = 'city'): string[
 
 export const perplexityService = {
   testAPI: async (): Promise<boolean> => {
+    const startTime = console.time('Perplexity API Test');
     try {
       if (!PERPLEXITY_API_KEY) {
         console.error('PERPLEXITY_API_KEY not found');
@@ -228,12 +229,12 @@ export const perplexityService = {
         'https://api.perplexity.ai/chat/completions',
         {
           search_mode: 'web',
-          reasoning_effort: 'high',
+          reasoning_effort: 'low', // Reduced for faster response
           temperature: 0.2,
           top_p: 0.9,
-          return_images: true,
+          return_images: false, // Disabled for faster response
           return_related_questions: false,
-          model: 'sonar-pro',
+          model: 'sonar-medium-online', // Using faster model
           messages: [{ role: 'user', content: 'Hello, test message' }],
         },
         {
@@ -244,15 +245,18 @@ export const perplexityService = {
         }
       );
 
+      console.timeEnd('Perplexity API Test');
       console.log('API test successful:', response.status);
       return true;
     } catch (error: any) {
+      console.timeEnd('Perplexity API Test');
       console.error('API test failed:', error.response?.data || error.message);
       return false;
     }
   },
 
   getCityInfo: async (cityName: string, country?: string): Promise<CityInfo> => {
+    const startTime = console.time('Perplexity City Info');
     try {
       if (!PERPLEXITY_API_KEY) {
         throw new Error('PERPLEXITY_API_KEY is not configured. Please add your Perplexity API key to the .env file.');
@@ -260,87 +264,41 @@ export const perplexityService = {
 
       const location = country ? `${cityName}, ${country}` : cityName;
 
-      const prompt = `I need comprehensive travel information for ${location} as a complete travel guide. Please provide detailed, accurate, and current information formatted as clean JSON without any citation markers, footnotes, or reference numbers.
-
-**STRUCTURE THE RESPONSE AS JSON WITH THESE EXACT KEYS:**
+      // Optimized prompt for faster response
+      const prompt = `Provide concise travel information for ${location} in JSON format. Focus on essential details only:
 
 {
-  "description": "Brief 2-3 sentence overview highlighting what makes this city special",
-  "detailedDescription": "Detailed 4-5 sentence description covering the city's character, atmosphere, history, and unique appeal",
-
+  "description": "Brief 2-3 sentence overview",
+  "detailedDescription": "4-5 sentence detailed description",
+  "highlights": ["highlight1", "highlight2", "highlight3", "highlight4", "highlight5"],
   "bestTimeToVisit": {
-    "season": "Best season name",
+    "season": "Best season",
     "months": "Specific months",
-    "description": "Why this is the best time",
+    "description": "Why this time",
     "temperature": "Temperature range",
-    "pros": ["advantage1", "advantage2", "advantage3"],
-    "cons": ["disadvantage1", "disadvantage2"]
+    "pros": ["pro1", "pro2"],
+    "cons": ["con1", "con2"]
   },
-
   "attractions": [
     {
       "name": "Attraction name",
-      "description": "2-3 sentence detailed description",
-      "category": "Historical/Cultural/Natural/Modern",
+      "description": "Brief description",
+      "category": "Historical/Cultural/Natural",
       "rating": 4.5,
       "estimatedTime": "Visit duration",
-      "entryFee": "Cost or Free",
-      "imageUrl": "high-quality image URL",
-      "coordinates": "lat,lng if available"
+      "entryFee": "Cost or Free"
     }
   ],
-
   "localCuisine": [
     {
       "name": "Dish name",
-      "description": "What it is and taste profile",
-      "price": "Typical cost range",
-      "imageUrl": "food image URL",
+      "description": "Brief description",
+      "price": "Cost range",
       "mustTry": true/false
     }
   ],
-
-  "culturalHeritage": [
-    {
-      "name": "Heritage site name",
-      "description": "What it is",
-      "significance": "Historical/cultural importance",
-      "visitingHours": "When to visit",
-      "imageUrl": "image URL",
-      "category": "UNESCO/Religious/Historical/Cultural"
-    }
-  ],
-
-  "popularPlaces": [
-    {
-      "name": "Area/district name",
-      "description": "What makes it special",
-      "category": "Shopping/Entertainment/Residential/Business",
-      "bestTimeToVisit": "When to go",
-      "imageUrl": "area image URL",
-      "activities": ["activity1", "activity2", "activity3"]
-    }
-  ],
-
-  "weatherInfo": {
-    "general": "Climate overview",
-    "seasons": [
-      {
-        "season": "Season name",
-        "months": "Month range",
-        "temperature": "Temp range",
-        "rainfall": "Rain amount",
-        "humidity": "Humidity level",
-        "description": "What to expect",
-        "activities": ["suitable activities"]
-      }
-    ],
-    "bestWeatherMonths": ["month1", "month2", "month3"]
-  },
-
   "budgetInfo": {
     "dailyBudget": {
-      "budget": "Overall range",
       "backpacker": "Budget range",
       "midRange": "Mid-range budget",
       "luxury": "Luxury budget"
@@ -348,136 +306,72 @@ export const perplexityService = {
     "accommodation": {
       "hostel": "Hostel prices",
       "hotel": "Hotel prices",
-      "luxury": "Luxury prices",
-      "alternatives": ["Airbnb", "Guesthouses", "etc"]
+      "luxury": "Luxury prices"
     },
     "food": {
       "streetFood": "Street food costs",
-      "restaurant": "Restaurant costs",
-      "fineDining": "Fine dining costs",
-      "tips": ["cost-saving tips"]
+      "restaurant": "Restaurant costs"
     },
     "transportation": {
-      "local": "Local transport costs",
-      "longDistance": "Airport/train costs",
-      "tips": ["transport tips"]
-    },
-    "activities": {
-      "free": ["free activity1", "free activity2"],
-      "paid": ["paid activity1", "paid activity2"],
-      "averageCost": "Average activity cost"
+      "local": "Local transport costs"
     }
   },
-
+  "weatherInfo": {
+    "general": "Climate overview",
+    "seasons": [
+      {
+        "season": "Season name",
+        "months": "Month range",
+        "temperature": "Temp range",
+        "description": "What to expect"
+      }
+    ],
+    "bestWeatherMonths": ["month1", "month2"]
+  },
+  "culture": {
+    "overview": "Cultural overview",
+    "traditions": ["tradition1", "tradition2"],
+    "etiquette": ["etiquette1", "etiquette2"]
+  },
   "transportation": {
-    "overview": "Transportation overview",
+    "overview": "Transport overview",
     "options": [
       {
         "type": "Transport type",
         "description": "How it works",
-        "cost": "Cost range",
-        "pros": ["advantage1", "advantage2"],
-        "cons": ["disadvantage1", "disadvantage2"]
+        "cost": "Cost range"
       }
-    ],
-    "tips": ["transport tip1", "transport tip2"]
+    ]
   },
-
-  "culture": {
-    "overview": "Cultural overview paragraph",
-    "traditions": ["tradition1", "tradition2", "tradition3"],
-    "festivals": [
-      {
-        "name": "Festival name",
-        "time": "When it happens",
-        "description": "What it involves"
-      }
-    ],
-    "etiquette": ["etiquette tip1", "etiquette tip2"]
-  },
-
-  "travelTips": {
-    "planning": ["planning tip1", "planning tip2"],
-    "packing": ["packing tip1", "packing tip2"],
-    "cultural": ["cultural tip1", "cultural tip2"],
-    "budget": ["budget tip1", "budget tip2"],
-    "photography": ["photo tip1", "photo tip2"]
-  },
-
   "safetyTips": {
-    "general": ["general safety tip1", "general safety tip2"],
-    "health": ["health tip1", "health tip2"],
-    "security": ["security tip1", "security tip2"],
+    "general": ["safety tip1", "safety tip2"],
     "emergency": {
       "police": "police number",
       "medical": "medical number",
       "fire": "fire number"
     }
   },
-
-  "locationDetails": {
-    "coordinates": "latitude, longitude",
-    "timezone": "timezone name",
-    "language": ["primary language", "secondary language"],
-    "currency": "currency name and code",
-    "population": "population number",
-    "area": "area in km²",
-    "elevation": "elevation in meters",
-    "climate": "climate type"
-  },
-
-  "nightlife": {
-    "overview": "Nightlife scene description",
-    "areas": ["nightlife area1", "nightlife area2"],
-    "types": ["bars", "clubs", "live music", "etc"],
-    "tips": ["nightlife tip1", "nightlife tip2"]
-  },
-
-  "shopping": {
-    "overview": "Shopping scene overview",
-    "areas": ["shopping area1", "shopping area2"],
-    "specialties": ["local product1", "local product2"],
-    "tips": ["shopping tip1", "shopping tip2"]
-  },
-
-  "dayTrips": [
-    {
-      "name": "Day trip destination",
-      "distance": "Distance from city",
-      "description": "What to see/do there",
-      "duration": "How long to spend",
-      "highlights": ["highlight1", "highlight2"]
-    }
-  ],
-
-  "highlights": ["top highlight1", "top highlight2", "top highlight3", "top highlight4", "top highlight5"]
+  "travelTips": {
+    "planning": ["planning tip1", "planning tip2"],
+    "packing": ["packing tip1", "packing tip2"]
+  }
 }
 
-**IMPORTANT REQUIREMENTS:**
-- Provide 5-7 detailed attractions with accurate ratings (4.0-4.8 range)
-- Include 8-10 local cuisine items with realistic prices
-- Provide accurate emergency numbers for the specific location
-- Include practical budget information with current prices
-- All descriptions should be detailed and informative (2-3 sentences minimum)
-- Focus on practical travel information that visitors actually need
-- Include seasonal weather details with specific temperature ranges
-- Provide realistic time estimates and costs
-- No citation markers, footnotes, or reference numbers in the response
-- Ensure all information is current and accurate for ${new Date().getFullYear()}`;
+Keep responses concise and factual. No citations or markdown.`;
 
       const response = await axios.post(
         'https://api.perplexity.ai/chat/completions',
         {
           search_mode: 'web',
-          reasoning_effort: 'high',
+          reasoning_effort: 'low', // Reduced for faster response
           temperature: 0.1,
           top_p: 0.9,
-          return_images: true,
+          return_images: false, // Disabled for faster response
           return_related_questions: false,
-          model: 'sonar-pro',
+          model: 'sonar-medium-online', // Using faster model
           messages: [{ role: 'user', content: prompt }],
           web_search_options: {
-            search_context_size: 'high',
+            search_context_size: 'medium', // Reduced for faster response
           },
         },
         {
@@ -522,9 +416,13 @@ export const perplexityService = {
       };
 
       // Validate and fill missing required fields
-      return validateAndEnhanceCityInfo(enhancedCityInfo, cityName);
+      const result = validateAndEnhanceCityInfo(enhancedCityInfo, cityName);
+      
+      console.timeEnd('Perplexity City Info');
+      return result;
 
     } catch (error: any) {
+      console.timeEnd('Perplexity City Info');
       console.error('Error getting city info from Perplexity:', error);
 
       if (error.response) {
