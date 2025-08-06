@@ -1,18 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-
-interface User {
-  id: number;
-  name: string;
-  email?: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
-interface UserState {
-  user: User | null;
-  isLoading: boolean;
-  error: string | null;
-}
+import { User, UserState } from '../../types';
 
 const initialState: UserState = {
   user: null,

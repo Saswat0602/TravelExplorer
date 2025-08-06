@@ -1,23 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-
-interface City {
-  id: string;
-  name: string;
-  country: string;
-  latitude: number;
-  longitude: number;
-  population?: number;
-  region?: string;
-}
-
-interface CitiesState {
-  cities: City[];
-  searchResults: City[];
-  currentCity: City | null;
-  isLoading: boolean;
-  error: string | null;
-  searchHistory: string[];
-}
+import { CitiesState, City } from '../../types';
 
 const initialState: CitiesState = {
   cities: [],

@@ -1,35 +1,5 @@
+import { CityData } from '../../types';
 import { getDB } from '../db';
-
-// Type definitions
-interface CityData {
-    id: string;
-    name: string;
-    country: string;
-    latitude: number;
-    longitude: number;
-    population?: number;
-    [key: string]: any; // Allow additional properties
-}
-
-interface OptimizedCity {
-    id: number;
-    slug: string;
-    name: string;
-    country: string;
-    data: string; // JSON string
-    created_at: string;
-    updated_at: string;
-}
-
-interface ParsedOptimizedCity {
-    id: number;
-    slug: string;
-    name: string;
-    country: string;
-    data: CityData; // Parsed JSON data
-    created_at: string;
-    updated_at: string;
-}
 
 // Utility function to generate slug from city name
 export const generateCitySlug = (cityName: string, countryName?: string): string => {
@@ -173,7 +143,7 @@ export const getAllCitiesOptimized = async () => {
     const db = getDB();
     try {
         const cities = await db.getAllAsync('SELECT * FROM cities_optimized ORDER BY updated_at DESC');
-        const parsedCities = cities.map(city => ({
+        const parsedCities = cities.map((city: any) => ({
             ...city,
             data: JSON.parse(city.data)
         }));
@@ -219,13 +189,13 @@ export const migrateCitiesToOptimized = async () => {
         for (const city of existingCities) {
             // Create optimized city data
             const cityData = {
-                id: city.city_id,
-                name: city.name,
-                country: city.country,
-                latitude: city.latitude,
-                longitude: city.longitude,
-                population: city.population,
-                originalId: city.id
+                id: (city as any).city_id,
+                name: (city as any).name,
+                country: (city as any).country,
+                latitude: (city as any).latitude,
+                longitude: (city as any).longitude,
+                population: (city as any).population,
+                originalId: (city as any).id
             };
             
             // Store in optimized table
