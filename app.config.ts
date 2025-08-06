@@ -33,8 +33,11 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   extra: {
     GEODB_API_KEY: process.env.GEODB_API_KEY,
     WEATHER_API_KEY: process.env.WEATHER_API_KEY,
-    FOURSQUARE_API_KEY: process.env.FOURSQUARE_API_KEY,
     PERPLEXITY_API_KEY: process.env.PERPLEXITY_API_KEY,
+    EVENTBRITE_API_KEY: process.env.EVENTBRITE_API_KEY,
+    EVENTBRITE_CLIENT_SECRET: process.env.EVENTBRITE_CLIENT_SECRET,
+    EVENTBRITE_PRIVATE_TOKEN: process.env.EVENTBRITE_PRIVATE_TOKEN,
+    EVENTBRITE_PUBLIC_TOKEN: process.env.EVENTBRITE_PUBLIC_TOKEN,
   },
   plugins: [
     'expo-router'
