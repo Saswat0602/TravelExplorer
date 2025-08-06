@@ -1,7 +1,7 @@
 import axios from 'axios';
 import Constants from 'expo-constants';
 
-const FOURSQUARE_API_KEY = Constants.expoConfig?.extra?.FOURSQUARE_API_KEY || process.env.FOURSQUARE_API_KEY;
+const FOURSQUARE_API_KEY = Constants.expoConfig?.extra?.FOURSQUARE_API_KEY
 
 export interface PlaceImage {
   id: string;

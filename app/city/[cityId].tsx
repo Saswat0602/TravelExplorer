@@ -3,21 +3,21 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Animated,
-  Dimensions,
-  FlatList,
-  Image,
-  Linking,
-  Modal,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  Share,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Animated,
+    Dimensions,
+    FlatList,
+    Image,
+    Linking,
+    Modal,
+    Platform,
+    RefreshControl,
+    ScrollView,
+    Share,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { useSelector } from 'react-redux';
 import CityDetailsSkeleton from '../../components/CityDetailsSkeleton';
@@ -361,10 +361,10 @@ export default function CityScreen() {
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.attractionsScroll}>
-        {currentCity?.attractions?.slice(0, 5).map((attraction, index) => (
+        {currentCity?.topAttractions?.slice(0, 5).map((attraction, index) => (
           <TouchableOpacity key={index} style={styles.attractionCard}>
             <Image
-              source={{ uri: attraction.imageUrl }}
+              source={{ uri: currentCity?.heroImages?.[index % (currentCity?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
               style={styles.attractionImage}
               resizeMode="cover"
             />
@@ -405,7 +405,7 @@ export default function CityScreen() {
         {currentCity?.localCuisine?.slice(0, 4).map((dish, index) => (
           <View key={index} style={styles.cuisineCard}>
             <Image
-              source={{ uri: dish.imageUrl }}
+              source={{ uri: currentCity?.heroImages?.[index % (currentCity?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
               style={styles.cuisineImage}
               resizeMode="cover"
             />
@@ -419,6 +419,64 @@ export default function CityScreen() {
                 )}
               </View>
               <Text style={styles.cuisinePrice}>{dish.price}</Text>
+              <Text style={styles.cuisineWhereToTry} numberOfLines={1}>{dish.whereToTry}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+
+  const renderScenicViewpointsCard = () => (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <View style={styles.cardTitleContainer}>
+          <Ionicons name="eye" size={24} color={travelTheme.accent} />
+          <Text style={styles.cardTitle}>Scenic Viewpoints</Text>
+        </View>
+      </View>
+
+      <View style={styles.viewpointsGrid}>
+        {currentCity?.scenicViewpoints?.slice(0, 4).map((viewpoint, index) => (
+          <View key={index} style={styles.viewpointCard}>
+            <Image
+              source={{ uri: currentCity?.heroImages?.[index % (currentCity?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
+              style={styles.viewpointImage}
+              resizeMode="cover"
+            />
+            <View style={styles.viewpointInfo}>
+              <Text style={styles.viewpointName} numberOfLines={1}>{viewpoint.name}</Text>
+              <Text style={styles.viewpointLocation} numberOfLines={1}>{viewpoint.location}</Text>
+              <Text style={styles.viewpointBestTime} numberOfLines={1}>{viewpoint.bestTimeToVisit}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+
+  const renderHotelsCard = () => (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <View style={styles.cardTitleContainer}>
+          <Ionicons name="bed" size={24} color={travelTheme.accent} />
+          <Text style={styles.cardTitle}>Popular Hotels</Text>
+        </View>
+      </View>
+
+      <View style={styles.hotelsGrid}>
+        {currentCity?.popularHotels?.slice(0, 4).map((hotel, index) => (
+          <View key={index} style={styles.hotelCard}>
+            <Image
+              source={{ uri: currentCity?.heroImages?.[index % (currentCity?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
+              style={styles.hotelImage}
+              resizeMode="cover"
+            />
+            <View style={styles.hotelInfo}>
+              <Text style={styles.hotelName} numberOfLines={1}>{hotel.name}</Text>
+              <Text style={styles.hotelCategory}>{hotel.category}</Text>
+              <Text style={styles.hotelPrice}>{hotel.priceRange}</Text>
+              <Text style={styles.hotelLocation} numberOfLines={1}>{hotel.location}</Text>
             </View>
           </View>
         ))}
@@ -483,10 +541,26 @@ export default function CityScreen() {
       </View>
 
       <View style={styles.tipsContainer}>
-        {currentCity?.travelTips?.planning?.slice(0, 3).map((tip, index) => (
-          <View key={index} style={styles.tipItem}>
+        {currentCity?.travelTips?.planning?.slice(0, 2).map((tip, index) => (
+          <View key={`planning-${index}`} style={styles.tipItem}>
             <View style={styles.tipIcon}>
-              <Ionicons name="checkmark" size={16} color={travelTheme.success} />
+              <Ionicons name="calendar" size={16} color={travelTheme.success} />
+            </View>
+            <Text style={styles.tipText}>{tip}</Text>
+          </View>
+        ))}
+        {currentCity?.travelTips?.cultural?.slice(0, 2).map((tip, index) => (
+          <View key={`cultural-${index}`} style={styles.tipItem}>
+            <View style={styles.tipIcon}>
+              <Ionicons name="people" size={16} color={travelTheme.accent} />
+            </View>
+            <Text style={styles.tipText}>{tip}</Text>
+          </View>
+        ))}
+        {currentCity?.travelTips?.safety?.slice(0, 1).map((tip, index) => (
+          <View key={`safety-${index}`} style={styles.tipItem}>
+            <View style={styles.tipIcon}>
+              <Ionicons name="shield-checkmark" size={16} color={travelTheme.warning} />
             </View>
             <Text style={styles.tipText}>{tip}</Text>
           </View>
@@ -578,6 +652,8 @@ export default function CityScreen() {
           {renderBudgetCard()}
           {renderAttractionsCard()}
           {renderCuisineCard()}
+          {renderScenicViewpointsCard()}
+          {renderHotelsCard()}
           {renderImageGallery()}
           {renderTravelTipsCard()}
           {renderActionButtons()}
@@ -1073,6 +1149,99 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: travelTheme.textSecondary,
     fontWeight: '500',
+  },
+  cuisineWhereToTry: {
+    fontSize: 10,
+    color: travelTheme.textMuted,
+    fontWeight: '400',
+    marginTop: 2,
+  },
+
+  // Scenic Viewpoints
+  viewpointsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  viewpointCard: {
+    width: (width - 64) / 2,
+    backgroundColor: travelTheme.surface,
+    borderRadius: 12,
+    overflow: 'hidden',
+    elevation: 2,
+    shadowColor: travelTheme.cardShadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  viewpointImage: {
+    width: '100%',
+    height: 100,
+  },
+  viewpointInfo: {
+    padding: 12,
+  },
+  viewpointName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: travelTheme.textPrimary,
+    marginBottom: 4,
+  },
+  viewpointLocation: {
+    fontSize: 12,
+    color: travelTheme.textSecondary,
+    marginBottom: 2,
+  },
+  viewpointBestTime: {
+    fontSize: 11,
+    color: travelTheme.textMuted,
+  },
+
+  // Hotels
+  hotelsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  hotelCard: {
+    width: (width - 64) / 2,
+    backgroundColor: travelTheme.surface,
+    borderRadius: 12,
+    overflow: 'hidden',
+    elevation: 2,
+    shadowColor: travelTheme.cardShadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  hotelImage: {
+    width: '100%',
+    height: 100,
+  },
+  hotelInfo: {
+    padding: 12,
+  },
+  hotelName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: travelTheme.textPrimary,
+    marginBottom: 4,
+  },
+  hotelCategory: {
+    fontSize: 12,
+    color: travelTheme.accent,
+    fontWeight: '500',
+    marginBottom: 2,
+  },
+  hotelPrice: {
+    fontSize: 12,
+    color: travelTheme.textSecondary,
+    fontWeight: '500',
+    marginBottom: 2,
+  },
+  hotelLocation: {
+    fontSize: 11,
+    color: travelTheme.textMuted,
   },
 
   // Image Gallery

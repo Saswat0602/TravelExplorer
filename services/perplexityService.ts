@@ -16,12 +16,41 @@ export interface CityInfo {
     pros: string[];
     cons: string[];
   };
+  topAttractions: {
+    name: string;
+    description: string;
+    category: string;
+    rating: number;
+    estimatedTime: string;
+    entryFee: string;
+    bestTimeToVisit: string;
+    highlights: string[];
+    tips: string[];
+  }[];
+  scenicViewpoints: {
+    name: string;
+    description: string;
+    location: string;
+    bestTimeToVisit: string;
+    howToReach: string;
+    highlights: string[];
+  }[];
   localCuisine: {
     name: string;
     description: string;
     price: string;
-    imageUrl: string;
+    whereToTry: string;
     mustTry: boolean;
+    type: string;
+  }[];
+  popularHotels: {
+    name: string;
+    description: string;
+    category: string;
+    priceRange: string;
+    location: string;
+    highlights: string[];
+    amenities: string[];
   }[];
   attractions: {
     name: string;
@@ -111,6 +140,8 @@ export interface CityInfo {
     cultural: string[];
     budget: string[];
     photography: string[];
+    safety: string[];
+    transportation: string[];
   };
   budgetInfo: {
     dailyBudget: {
@@ -234,7 +265,7 @@ export const perplexityService = {
           top_p: 0.9,
           return_images: false, // Disabled for faster response
           return_related_questions: false,
-          model: 'sonar-medium-online', // Using faster model
+          model: 'sonar-pro',
           messages: [{ role: 'user', content: 'Hello, test message' }],
         },
         {
@@ -264,42 +295,84 @@ export const perplexityService = {
 
       const location = country ? `${cityName}, ${country}` : cityName;
 
-      // Optimized prompt for faster response
-      const prompt = `Provide concise travel information for ${location} in JSON format. Focus on essential details only:
+      // Enhanced prompt for comprehensive Mumbai data
+      const prompt = `Provide comprehensive travel information for ${location} in JSON format. Focus on these key areas:
 
 {
-  "description": "Brief 2-3 sentence overview",
-  "detailedDescription": "4-5 sentence detailed description",
+  "description": "Brief 2-3 sentence overview of the city",
+  "detailedDescription": "4-5 sentence detailed description highlighting what makes this city special",
   "highlights": ["highlight1", "highlight2", "highlight3", "highlight4", "highlight5"],
-  "bestTimeToVisit": {
-    "season": "Best season",
-    "months": "Specific months",
-    "description": "Why this time",
-    "temperature": "Temperature range",
-    "pros": ["pro1", "pro2"],
-    "cons": ["con1", "con2"]
-  },
-  "attractions": [
+  
+  "topAttractions": [
     {
       "name": "Attraction name",
-      "description": "Brief description",
-      "category": "Historical/Cultural/Natural",
+      "description": "Detailed description of what makes this attraction special",
+      "category": "Historical/Cultural/Natural/Religious/Entertainment",
       "rating": 4.5,
-      "estimatedTime": "Visit duration",
-      "entryFee": "Cost or Free"
+      "estimatedTime": "Visit duration (e.g., 2-3 hours)",
+      "entryFee": "Cost or Free",
+      "bestTimeToVisit": "Best time of day or season",
+      "highlights": ["What to see/do here"],
+      "tips": ["Visitor tips"]
     }
   ],
+  
+  "scenicViewpoints": [
+    {
+      "name": "Viewpoint name",
+      "description": "What makes this viewpoint special",
+      "location": "Where it's located",
+      "bestTimeToVisit": "Best time for photos/views",
+      "howToReach": "How to get there",
+      "highlights": ["What you can see from here"]
+    }
+  ],
+  
   "localCuisine": [
     {
       "name": "Dish name",
-      "description": "Brief description",
+      "description": "Detailed description of the dish and its cultural significance",
       "price": "Cost range",
-      "mustTry": true/false
+      "whereToTry": "Best places to try this dish",
+      "mustTry": true/false,
+      "type": "Street Food/Restaurant/Dessert/Beverage"
     }
   ],
+  
+  "popularHotels": [
+    {
+      "name": "Hotel name",
+      "description": "Brief description of the hotel",
+      "category": "Budget/Mid-range/Luxury",
+      "priceRange": "Price per night",
+      "location": "Area/neighborhood",
+      "highlights": ["What makes this hotel special"],
+      "amenities": ["Key amenities offered"]
+    }
+  ],
+  
+  "travelTips": {
+    "planning": ["Essential planning tips"],
+    "packing": ["What to pack"],
+    "cultural": ["Cultural etiquette and customs"],
+    "budget": ["Budget-saving tips"],
+    "photography": ["Best photography spots and tips"],
+    "safety": ["Safety tips for travelers"],
+    "transportation": ["Getting around the city"]
+  },
+  
+  "bestTimeToVisit": {
+    "season": "Best season",
+    "months": "Specific months",
+    "description": "Why this time is best",
+    "temperature": "Temperature range",
+    "pros": ["pros of visiting during this time"],
+    "cons": ["cons of visiting during this time"]
+  },
+  
   "budgetInfo": {
     "dailyBudget": {
-      "backpacker": "Budget range",
+      "backpacker": "Budget range for backpackers",
       "midRange": "Mid-range budget",
       "luxury": "Luxury budget"
     },
@@ -310,54 +383,44 @@ export const perplexityService = {
     },
     "food": {
       "streetFood": "Street food costs",
-      "restaurant": "Restaurant costs"
+      "restaurant": "Restaurant costs",
+      "fineDining": "Fine dining costs"
     },
     "transportation": {
-      "local": "Local transport costs"
+      "local": "Local transport costs",
+      "tips": ["Transportation tips"]
     }
   },
-  "weatherInfo": {
-    "general": "Climate overview",
-    "seasons": [
+  
+  "culture": {
+    "overview": "Cultural overview of the city",
+    "traditions": ["Local traditions"],
+    "festivals": [
       {
-        "season": "Season name",
-        "months": "Month range",
-        "temperature": "Temp range",
-        "description": "What to expect"
+        "name": "Festival name",
+        "time": "When it happens",
+        "description": "What it's about"
       }
     ],
-    "bestWeatherMonths": ["month1", "month2"]
+    "etiquette": ["Cultural etiquette tips"]
   },
-  "culture": {
-    "overview": "Cultural overview",
-    "traditions": ["tradition1", "tradition2"],
-    "etiquette": ["etiquette1", "etiquette2"]
-  },
+  
   "transportation": {
     "overview": "Transport overview",
     "options": [
       {
         "type": "Transport type",
         "description": "How it works",
-        "cost": "Cost range"
+        "cost": "Cost range",
+        "pros": ["Advantages"],
+        "cons": ["Disadvantages"]
       }
-    ]
-  },
-  "safetyTips": {
-    "general": ["safety tip1", "safety tip2"],
-    "emergency": {
-      "police": "police number",
-      "medical": "medical number",
-      "fire": "fire number"
-    }
-  },
-  "travelTips": {
-    "planning": ["planning tip1", "planning tip2"],
-    "packing": ["packing tip1", "packing tip2"]
+    ],
+    "tips": ["Transportation tips"]
   }
 }
 
-Keep responses concise and factual. No citations or markdown.`;
+Provide detailed, accurate information. Focus on practical travel advice. No citations or markdown formatting.`;
 
       const response = await axios.post(
         'https://api.perplexity.ai/chat/completions',
@@ -368,7 +431,7 @@ Keep responses concise and factual. No citations or markdown.`;
           top_p: 0.9,
           return_images: false, // Disabled for faster response
           return_related_questions: false,
-          model: 'sonar-medium-online', // Using faster model
+          model: 'sonar-pro',
           messages: [{ role: 'user', content: prompt }],
           web_search_options: {
             search_context_size: 'medium', // Reduced for faster response
@@ -452,11 +515,76 @@ const createFallbackCityData = (cityName: string): CityInfo => ({
     cons: ['Popular season means higher prices', 'More crowded attractions']
   },
 
+  topAttractions: [
+    {
+      name: 'Historic City Center',
+      description: 'The heart of the city featuring centuries-old architecture, charming squares, and significant cultural landmarks that showcase the region\'s rich heritage.',
+      category: 'Historical',
+      rating: 4.5,
+      estimatedTime: '2-3 hours',
+      entryFee: 'Free',
+      bestTimeToVisit: 'Morning or evening',
+      highlights: ['Ancient architecture', 'Cultural significance', 'Local atmosphere'],
+      tips: ['Visit early to avoid crowds', 'Bring comfortable walking shoes']
+    },
+    {
+      name: 'Cultural Museum',
+      description: 'Premier museum displaying local art, historical artifacts, and interactive exhibits that tell the story of the city\'s development through the ages.',
+      category: 'Cultural',
+      rating: 4.3,
+      estimatedTime: '1-2 hours',
+      entryFee: '$8-12',
+      bestTimeToVisit: 'Weekday mornings',
+      highlights: ['Local art collection', 'Historical exhibits', 'Interactive displays'],
+      tips: ['Check opening hours', 'Allow time for exhibits']
+    }
+  ],
+
+  scenicViewpoints: [
+    {
+      name: 'City Skyline View',
+      description: 'Breathtaking panoramic view of the entire city skyline and surrounding landscape.',
+      location: 'Elevated point in city center',
+      bestTimeToVisit: 'Sunset or sunrise',
+      howToReach: 'Public transport or taxi',
+      highlights: ['Panoramic city views', 'Photo opportunities', 'Peaceful atmosphere']
+    },
+    {
+      name: 'Waterfront Promenade',
+      description: 'Scenic walkway along the water offering beautiful views of the harbor and city.',
+      location: 'Waterfront area',
+      bestTimeToVisit: 'Early morning or evening',
+      howToReach: 'Walking distance from city center',
+      highlights: ['Water views', 'Fresh air', 'Local activity']
+    }
+  ],
+
   localCuisine: [
-    { name: 'Traditional Main Dish', description: 'Hearty local specialty with rich flavors and regional spices', price: '$8-15', imageUrl: generateImageUrls(cityName, 'gallery')[0], mustTry: true },
-    { name: 'Street Food Special', description: 'Popular quick bite packed with authentic local flavors', price: '$3-6', imageUrl: generateImageUrls(cityName, 'gallery')[1], mustTry: true },
-    { name: 'Local Dessert', description: 'Traditional sweet treat that represents the local culinary heritage', price: '$4-8', imageUrl: generateImageUrls(cityName, 'gallery')[2], mustTry: false },
-    { name: 'Regional Beverage', description: 'Signature drink that locals enjoy throughout the day', price: '$2-5', imageUrl: generateImageUrls(cityName, 'gallery')[3], mustTry: false }
+    { name: 'Traditional Main Dish', description: 'Hearty local specialty with rich flavors and regional spices', price: '$8-15', whereToTry: 'Local restaurants in city center', mustTry: true, type: 'Restaurant' },
+    { name: 'Street Food Special', description: 'Popular quick bite packed with authentic local flavors', price: '$3-6', whereToTry: 'Street food markets', mustTry: true, type: 'Street Food' },
+    { name: 'Local Dessert', description: 'Traditional sweet treat that represents the local culinary heritage', price: '$4-8', whereToTry: 'Local bakeries and sweet shops', mustTry: false, type: 'Dessert' },
+    { name: 'Regional Beverage', description: 'Signature drink that locals enjoy throughout the day', price: '$2-5', whereToTry: 'Local cafes and tea shops', mustTry: false, type: 'Beverage' }
+  ],
+
+  popularHotels: [
+    {
+      name: 'City Center Hotel',
+      description: 'Comfortable hotel in the heart of the city with easy access to major attractions.',
+      category: 'Mid-range',
+      priceRange: '$80-120 per night',
+      location: 'City center',
+      highlights: ['Central location', 'Modern amenities', 'Friendly staff'],
+      amenities: ['Free WiFi', 'Breakfast included', '24-hour reception']
+    },
+    {
+      name: 'Boutique Heritage Hotel',
+      description: 'Charming boutique hotel housed in a restored historic building.',
+      category: 'Luxury',
+      priceRange: '$150-250 per night',
+      location: 'Historic district',
+      highlights: ['Unique architecture', 'Personalized service', 'Cultural experience'],
+      amenities: ['Spa services', 'Fine dining', 'Concierge service']
+    }
   ],
 
   attractions: [
@@ -588,7 +716,9 @@ const createFallbackCityData = (cityName: string): CityInfo => ({
     packing: ['Comfortable walking shoes', 'Weather-appropriate clothing', 'Portable charger'],
     cultural: ['Learn basic local phrases', 'Respect local traditions', 'Try local food'],
     budget: ['Set daily spending limits', 'Look for free activities', 'Eat where locals eat'],
-    photography: ['Ask permission for portraits', 'Respect photography restrictions', 'Capture golden hour shots']
+    photography: ['Ask permission for portraits', 'Respect photography restrictions', 'Capture golden hour shots'],
+    safety: ['Stay aware of your surroundings', 'Keep valuables secure', 'Use official transportation'],
+    transportation: ['Download local transport apps', 'Keep small change for buses', 'Avoid rush hours when possible']
   },
 
   budgetInfo: {
@@ -657,7 +787,10 @@ const validateAndEnhanceCityInfo = (cityInfo: any, cityName: string): CityInfo =
     detailedDescription: cityInfo.detailedDescription || fallback.detailedDescription,
     highlights: cityInfo.highlights || fallback.highlights,
     bestTimeToVisit: cityInfo.bestTimeToVisit || fallback.bestTimeToVisit,
+    topAttractions: cityInfo.topAttractions || fallback.topAttractions,
+    scenicViewpoints: cityInfo.scenicViewpoints || fallback.scenicViewpoints,
     localCuisine: cityInfo.localCuisine || fallback.localCuisine,
+    popularHotels: cityInfo.popularHotels || fallback.popularHotels,
     attractions: cityInfo.attractions || fallback.attractions,
     culture: cityInfo.culture || fallback.culture,
     transportation: cityInfo.transportation || fallback.transportation,
