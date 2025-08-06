@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import React, { useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -11,30 +11,67 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { databaseService } from '../database';
 import { useAppDispatch } from '../hooks/useAppDispatch';
 import { useAppSelector } from '../hooks/useAppSelector';
 import { useTheme } from '../hooks/useThemeColor';
 import { cityService } from '../services/cityService';
-import { addToSearchHistory, setSearchResults } from '../store/slices/citiesSlice';
+import { addToSearchHistory, clearSearchResults, setSearchResults } from '../store/slices/citiesSlice';
 
 export default function SearchScreen() {
-  const [query, setQuery] = useState('');
+  const params = useLocalSearchParams();
+  const [query, setQuery] = useState(params.initialQuery as string || '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [showRecentSearches, setShowRecentSearches] = useState(false);
   const theme = useTheme();
   const dispatch = useAppDispatch();
   const { searchResults } = useAppSelector((state: any) => state.cities);
+  const { user } = useAppSelector((state: any) => state.user);
 
-  const handleSearch = async () => {
-    if (!query.trim()) return;
+  // Load recent searches when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      loadRecentSearches();
+    }, [])
+  );
+
+  // Handle initial query from params
+  useEffect(() => {
+    if (params.initialQuery && !loading) {
+      handleSearch(params.initialQuery as string);
+    }
+  }, [params.initialQuery]);
+
+  const loadRecentSearches = async () => {
+    try {
+      if (user?.id) {
+        const recent = await databaseService.getRecentSearches(user.id, 10);
+        setRecentSearches(recent);
+      }
+    } catch (error) {
+      console.error('Error loading recent searches:', error);
+    }
+  };
+
+  const handleSearch = async (searchQuery?: string) => {
+    const searchTerm = searchQuery || query;
+    if (!searchTerm.trim()) return;
     
     setLoading(true);
     setError(null);
+    setShowRecentSearches(false);
     
     try {
-      const results = await cityService.searchCities(query);
+      const results = await cityService.searchCities(searchTerm);
       dispatch(setSearchResults(results));
-      dispatch(addToSearchHistory(query));
+      dispatch(addToSearchHistory(searchTerm));
+      
+      // Save to database
+      if (user?.id) {
+        await databaseService.saveSearchHistory(user.id, searchTerm);
+      }
     } catch (error: any) {
       console.error('Search error:', error);
       setError(error.message || 'Failed to search cities');
@@ -49,6 +86,25 @@ export default function SearchScreen() {
       }
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleRecentSearchPress = (recentQuery: string) => {
+    setQuery(recentQuery);
+    handleSearch(recentQuery);
+  };
+
+  const handleClearRecentSearches = async () => {
+    try {
+      if (user?.id) {
+        await databaseService.clearSearchHistory(user.id);
+        setRecentSearches([]);
+        dispatch(clearSearchResults());
+        // Reload recent searches after clearing
+        await loadRecentSearches();
+      }
+    } catch (error) {
+      console.error('Error clearing search history:', error);
     }
   };
 
@@ -69,6 +125,38 @@ export default function SearchScreen() {
     </TouchableOpacity>
   );
 
+  const renderRecentSearchItem = ({ item }: { item: string }) => (
+    <TouchableOpacity
+      style={[styles.recentSearchItem, { backgroundColor: theme.card }]}
+      onPress={() => handleRecentSearchPress(item)}
+    >
+      <Ionicons name="time-outline" size={16} color={theme.textSecondary} />
+      <Text style={[styles.recentSearchText, { color: theme.text }]}>{item}</Text>
+      <Ionicons name="arrow-up" size={16} color={theme.textSecondary} />
+    </TouchableOpacity>
+  );
+
+  const renderRecentSearches = () => {
+    if (!showRecentSearches || recentSearches.length === 0) return null;
+    
+    return (
+      <View style={styles.recentSearchesContainer}>
+        <View style={styles.recentSearchesHeader}>
+          <Text style={[styles.recentSearchesTitle, { color: theme.text }]}>Recent Searches</Text>
+          <TouchableOpacity onPress={handleClearRecentSearches}>
+            <Text style={[styles.clearButton, { color: theme.primary }]}>Clear All</Text>
+          </TouchableOpacity>
+        </View>
+        <FlatList
+          data={recentSearches}
+          renderItem={renderRecentSearchItem}
+          keyExtractor={(item) => item}
+          showsVerticalScrollIndicator={false}
+        />
+      </View>
+    );
+  };
+
   const renderError = () => {
     if (!error) return null;
     
@@ -78,6 +166,26 @@ export default function SearchScreen() {
         <Text style={[styles.errorText, { color: theme.text }]}>{error}</Text>
       </View>
     );
+  };
+
+  const renderContent = () => {
+    if (showRecentSearches && recentSearches.length > 0) {
+      return renderRecentSearches();
+    }
+    
+    if (searchResults.length > 0) {
+      return (
+        <FlatList
+          data={searchResults}
+          renderItem={renderCityItem}
+          keyExtractor={(item) => item.id.toString()}
+          contentContainerStyle={styles.resultsList}
+          showsVerticalScrollIndicator={false}
+        />
+      );
+    }
+    
+    return null;
   };
 
   return (
@@ -97,19 +205,35 @@ export default function SearchScreen() {
             placeholder="Enter city name..."
             placeholderTextColor={theme.textSecondary}
             value={query}
-            onChangeText={setQuery}
-            onSubmitEditing={handleSearch}
+            onChangeText={(text) => {
+              setQuery(text);
+              setShowRecentSearches(text.length === 0 && recentSearches.length > 0);
+              if (text.length > 0) {
+                setShowRecentSearches(false);
+                dispatch(clearSearchResults());
+              }
+            }}
+            onFocus={() => {
+              if (query.length === 0 && recentSearches.length > 0) {
+                setShowRecentSearches(true);
+              }
+            }}
+            onSubmitEditing={() => handleSearch()}
             returnKeyType="search"
           />
           {query.length > 0 && (
-            <TouchableOpacity onPress={() => setQuery('')}>
+            <TouchableOpacity onPress={() => {
+              setQuery('');
+              setShowRecentSearches(recentSearches.length > 0);
+              dispatch(clearSearchResults());
+            }}>
               <Ionicons name="close-circle" size={20} color={theme.textSecondary} />
             </TouchableOpacity>
           )}
         </View>
         <TouchableOpacity
           style={[styles.searchButton, { backgroundColor: theme.primary }]}
-          onPress={handleSearch}
+          onPress={() => handleSearch()}
           disabled={loading}
         >
           {loading ? (
@@ -121,14 +245,7 @@ export default function SearchScreen() {
       </View>
 
       {renderError()}
-
-      <FlatList
-        data={searchResults}
-        renderItem={renderCityItem}
-        keyExtractor={(item) => item.id.toString()}
-        contentContainerStyle={styles.resultsList}
-        showsVerticalScrollIndicator={false}
-      />
+      {renderContent()}
     </View>
   );
 }
@@ -176,6 +293,36 @@ const styles = StyleSheet.create({
   searchButtonText: {
     fontSize: 16,
     fontWeight: '600',
+  },
+  recentSearchesContainer: {
+    paddingHorizontal: 20,
+  },
+  recentSearchesHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 15,
+  },
+  recentSearchesTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+  },
+  clearButton: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  recentSearchItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 15,
+    borderRadius: 10,
+    marginBottom: 8,
+  },
+  recentSearchText: {
+    flex: 1,
+    marginLeft: 10,
+    fontSize: 16,
   },
   resultsList: {
     paddingHorizontal: 20,

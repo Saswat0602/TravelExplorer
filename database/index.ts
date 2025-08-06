@@ -27,6 +27,7 @@ export interface DatabaseService {
     getTripPlaces(tripId: number): Promise<any[]>;
     saveSearchHistory(userId: number, query: string, resultCityId?: string): Promise<void>;
     getSearchHistory(userId: number): Promise<any[]>;
+    getRecentSearches(userId: number, limit?: number): Promise<string[]>;
     clearSearchHistory(userId: number): Promise<void>;
     saveAppSettings(userId: number, settings: any): Promise<void>;
     getAppSettings(userId: number): Promise<any>;
@@ -128,6 +129,10 @@ class SQLiteDatabaseService implements DatabaseService {
 
     async clearSearchHistory(userId: number): Promise<void> {
         return await searchHistoryRepo.clearUserSearchHistory(userId);
+    }
+
+    async getRecentSearches(userId: number, limit: number = 10): Promise<string[]> {
+        return await searchHistoryRepo.getRecentSearches(userId, limit);
     }
 
     async saveAppSettings(userId: number, settings: any): Promise<void> {
