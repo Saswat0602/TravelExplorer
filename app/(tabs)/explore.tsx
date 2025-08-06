@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { CustomHeader } from '../../components/CustomHeader';
 import { databaseService } from '../../database';
 import { useAppSelector } from '../../hooks/useAppSelector';
@@ -91,7 +90,7 @@ export default function ExploreScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <CustomHeader title="Explore" />
       <View style={styles.content}>
         <Text style={[styles.title, { color: theme.text }]}>Discover Amazing Places</Text>
@@ -109,7 +108,7 @@ export default function ExploreScreen() {
 
         {renderRecentSearches()}
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 

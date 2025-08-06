@@ -1,5 +1,244 @@
 import { getDB } from '../db';
 
+// Type definitions
+interface CityData {
+    id: string;
+    name: string;
+    country: string;
+    latitude: number;
+    longitude: number;
+    population?: number;
+    [key: string]: any; // Allow additional properties
+}
+
+interface OptimizedCity {
+    id: number;
+    slug: string;
+    name: string;
+    country: string;
+    data: string; // JSON string
+    created_at: string;
+    updated_at: string;
+}
+
+interface ParsedOptimizedCity {
+    id: number;
+    slug: string;
+    name: string;
+    country: string;
+    data: CityData; // Parsed JSON data
+    created_at: string;
+    updated_at: string;
+}
+
+// Utility function to generate slug from city name
+export const generateCitySlug = (cityName: string, countryName?: string): string => {
+    const baseSlug = cityName
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, '') // Remove special characters
+        .replace(/\s+/g, '-') // Replace spaces with hyphens
+        .trim();
+    
+    if (countryName) {
+        const countrySlug = countryName
+            .toLowerCase()
+            .replace(/[^a-z0-9\s]/g, '')
+            .replace(/\s+/g, '-')
+            .trim();
+        return `${baseSlug}-${countrySlug}`;
+    }
+    
+    return baseSlug;
+};
+
+// Optimized city table structure with JSON data and slug
+export const createOptimizedCityTable = async () => {
+    const db = getDB();
+    try {
+        await db.execAsync(`
+            CREATE TABLE IF NOT EXISTS cities_optimized (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                slug TEXT UNIQUE NOT NULL,
+                name TEXT NOT NULL,
+                country TEXT NOT NULL,
+                data TEXT NOT NULL, -- JSON string containing all city data
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            );
+        `);
+        console.log("✅ Optimized table 'cities_optimized' created successfully");
+    } catch (error) {
+        console.error("❌ Error creating optimized cities table: ", error);
+    }
+};
+
+// Store complete city data as JSON with slug
+export const storeCityData = async (cityData: CityData) => {
+    const db = getDB();
+    try {
+        const slug = generateCitySlug(cityData.name, cityData.country);
+        const jsonData = JSON.stringify(cityData);
+        
+        await db.runAsync(
+            `INSERT OR REPLACE INTO cities_optimized (slug, name, country, data, updated_at)
+             VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)`,
+            slug, cityData.name, cityData.country, jsonData
+        );
+        console.log('✅ City data stored with slug:', slug);
+        return slug;
+    } catch (error) {
+        console.error("❌ Error storing city data: ", error);
+        throw error;
+    }
+};
+
+// Search cities by generating slug and matching
+export const searchCitiesBySlug = async (searchQuery: string) => {
+    const db = getDB();
+    try {
+        // Generate slug from search query
+        const searchSlug = generateCitySlug(searchQuery);
+        
+        // Search for exact slug match first
+        let cities = await db.getAllAsync(
+            'SELECT * FROM cities_optimized WHERE slug = ? ORDER BY name ASC',
+            searchSlug
+        );
+        
+        // If no exact match, search for partial slug match
+        if (cities.length === 0) {
+            cities = await db.getAllAsync(
+                'SELECT * FROM cities_optimized WHERE slug LIKE ? OR name LIKE ? OR country LIKE ? ORDER BY name ASC',
+                `%${searchSlug}%`, `%${searchQuery}%`, `%${searchQuery}%`
+            );
+        }
+        
+        // Parse JSON data for each city
+        const parsedCities = cities.map((city: any) => ({
+            ...city,
+            data: JSON.parse(city.data) as CityData
+        }));
+        
+        console.log('✅ Cities found by slug search:', parsedCities.length);
+        return parsedCities;
+    } catch (error) {
+        console.error("❌ Error searching cities by slug: ", error);
+        return [];
+    }
+};
+
+// Get city by slug
+export const getCityBySlug = async (slug: string) => {
+    const db = getDB();
+    try {
+        const city = await db.getFirstAsync('SELECT * FROM cities_optimized WHERE slug = ?', slug);
+        if (city) {
+            return {
+                ...city,
+                data: JSON.parse((city as any).data)
+            };
+        }
+        return null;
+    } catch (error) {
+        console.error("❌ Error fetching city by slug: ", error);
+        return null;
+    }
+};
+
+// Get city by name (generates slug internally)
+export const getCityByNameOptimized = async (cityName: string, countryName?: string) => {
+    const slug = generateCitySlug(cityName, countryName);
+    return await getCityBySlug(slug);
+};
+
+// Update city data
+export const updateCityData = async (slug: string, cityData: any) => {
+    const db = getDB();
+    try {
+        const jsonData = JSON.stringify(cityData);
+        await db.runAsync(
+            `UPDATE cities_optimized SET name = ?, country = ?, data = ?, updated_at = CURRENT_TIMESTAMP
+             WHERE slug = ?`,
+            cityData.name, cityData.country, jsonData, slug
+        );
+        console.log("✅ City data updated successfully");
+    } catch (error) {
+        console.error("❌ Error updating city data: ", error);
+        throw error;
+    }
+};
+
+// Get all cities with parsed data
+export const getAllCitiesOptimized = async () => {
+    const db = getDB();
+    try {
+        const cities = await db.getAllAsync('SELECT * FROM cities_optimized ORDER BY updated_at DESC');
+        const parsedCities = cities.map(city => ({
+            ...city,
+            data: JSON.parse(city.data)
+        }));
+        console.log('✅ All optimized cities fetched:', parsedCities.length);
+        return parsedCities;
+    } catch (error) {
+        console.error("❌ Error fetching optimized cities: ", error);
+        return [];
+    }
+};
+
+// Delete city by slug
+export const deleteCityBySlug = async (slug: string) => {
+    const db = getDB();
+    try {
+        const result = await db.runAsync('DELETE FROM cities_optimized WHERE slug = ?', slug);
+        console.log(`✅ City with slug ${slug} deleted. Rows affected: ${result.changes}`);
+    } catch (error) {
+        console.error("❌ Error deleting city by slug: ", error);
+        throw error;
+    }
+};
+
+// Clear all optimized cities
+export const deleteAllOptimizedCities = async () => {
+    const db = getDB();
+    try {
+        await db.runAsync('DELETE FROM cities_optimized');
+        console.log('✅ All optimized cities deleted');
+    } catch (error) {
+        console.error("❌ Error deleting all optimized cities:", error);
+        throw error;
+    }
+};
+
+// Migration function to convert existing cities to optimized format
+export const migrateCitiesToOptimized = async () => {
+    const db = getDB();
+    try {
+        // Get all existing cities
+        const existingCities = await db.getAllAsync('SELECT * FROM cities');
+        
+        for (const city of existingCities) {
+            // Create optimized city data
+            const cityData = {
+                id: city.city_id,
+                name: city.name,
+                country: city.country,
+                latitude: city.latitude,
+                longitude: city.longitude,
+                population: city.population,
+                originalId: city.id
+            };
+            
+            // Store in optimized table
+            await storeCityData(cityData);
+        }
+        
+        console.log(`✅ Migrated ${existingCities.length} cities to optimized format`);
+    } catch (error) {
+        console.error("❌ Error migrating cities: ", error);
+        throw error;
+    }
+};
+
 export const createCityTable = async () => {
     const db = getDB();
     try {

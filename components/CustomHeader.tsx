@@ -58,9 +58,10 @@ export function CustomHeader({
 const styles = StyleSheet.create({
   container: {
     zIndex: 10,
-    height: 60,
+    height: 80,
     justifyContent: 'center',
     paddingHorizontal: 8,
+    paddingTop:25
   },
   header: {
     flexDirection: 'row',

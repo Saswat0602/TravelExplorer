@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { CustomHeader } from '../../components/CustomHeader';
 import { useAppSelector } from '../../hooks/useAppSelector';
 import { useTheme } from '../../hooks/useThemeColor';
@@ -35,7 +34,7 @@ export default function WishlistScreen() {
   );
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <CustomHeader title="Wishlist" />
       <FlatList
         data={items}
@@ -45,7 +44,7 @@ export default function WishlistScreen() {
         ListEmptyComponent={renderEmptyState}
         showsVerticalScrollIndicator={false}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 

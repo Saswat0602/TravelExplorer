@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React from 'react';
 import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { CustomHeader } from '../../components/CustomHeader';
 import { databaseService } from '../../database';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
@@ -79,7 +78,7 @@ export default function ProfileScreen() {
   ];
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <CustomHeader title="Profile" />
       <View style={[styles.profileSection, { backgroundColor: theme.card }]}>
         <View style={[styles.avatar, { backgroundColor: theme.primary }]}>
@@ -119,7 +118,7 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         ))}
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
