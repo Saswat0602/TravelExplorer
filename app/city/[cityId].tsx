@@ -3,21 +3,21 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-    Animated,
-    Dimensions,
-    FlatList,
-    Image,
-    Linking,
-    Modal,
-    Platform,
-    RefreshControl,
-    ScrollView,
-    Share,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  Animated,
+  Dimensions,
+  FlatList,
+  Image,
+  Linking,
+  Modal,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  Share,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { useSelector } from 'react-redux';
 import CityDetailsSkeleton from '../../components/CityDetailsSkeleton';
@@ -269,84 +269,7 @@ export default function CityScreen() {
     </View>
   );
 
-  const renderBudgetCard = () => (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <View style={styles.cardTitleContainer}>
-          <Ionicons name="wallet" size={24} color={travelTheme.accent} />
-          <Text style={styles.cardTitle}>Budget Guide</Text>
-        </View>
-      </View>
 
-      <View style={styles.budgetLevels}>
-        <View style={styles.budgetLevel}>
-          <View style={[styles.budgetIcon, { backgroundColor: '#E8F5E8' }]}>
-            <Ionicons name="walk" size={20} color={travelTheme.success} />
-          </View>
-          <View style={styles.budgetInfo}>
-            <Text style={styles.budgetLabel}>Backpacker</Text>
-            <Text style={styles.budgetAmount}>
-              {currentCity?.budgetInfo?.dailyBudget?.backpacker}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.budgetLevel}>
-          <View style={[styles.budgetIcon, { backgroundColor: '#FFF4E6' }]}>
-            <Ionicons name="business" size={20} color={travelTheme.accent} />
-          </View>
-          <View style={styles.budgetInfo}>
-            <Text style={styles.budgetLabel}>Mid-Range</Text>
-            <Text style={styles.budgetAmount}>
-              {currentCity?.budgetInfo?.dailyBudget?.midRange}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.budgetLevel}>
-          <View style={[styles.budgetIcon, { backgroundColor: '#F3E8FF' }]}>
-            <Ionicons name="diamond" size={20} color={travelTheme.secondary} />
-          </View>
-          <View style={styles.budgetInfo}>
-            <Text style={styles.budgetLabel}>Luxury</Text>
-            <Text style={styles.budgetAmount}>
-              {currentCity?.budgetInfo?.dailyBudget?.luxury}
-            </Text>
-          </View>
-        </View>
-      </View>
-
-      <View style={styles.budgetBreakdown}>
-        <View style={styles.budgetItem}>
-          <Ionicons name="bed" size={20} color={travelTheme.primary} />
-          <View style={styles.budgetItemInfo}>
-            <Text style={styles.budgetItemLabel}>Accommodation</Text>
-            <Text style={styles.budgetItemValue}>
-              {currentCity?.budgetInfo?.accommodation?.hotel}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.budgetItem}>
-          <Ionicons name="restaurant" size={20} color={travelTheme.primary} />
-          <View style={styles.budgetItemInfo}>
-            <Text style={styles.budgetItemLabel}>Food</Text>
-            <Text style={styles.budgetItemValue}>
-              {currentCity?.budgetInfo?.food?.restaurant}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.budgetItem}>
-          <Ionicons name="car" size={20} color={travelTheme.primary} />
-          <View style={styles.budgetItemInfo}>
-            <Text style={styles.budgetItemLabel}>Transport</Text>
-            <Text style={styles.budgetItemValue}>
-              {currentCity?.budgetInfo?.transportation?.local}
-            </Text>
-          </View>
-        </View>
-      </View>
-    </View>
-  );
 
   const renderAttractionsCard = () => (
     <View style={styles.card}>
@@ -455,34 +378,7 @@ export default function CityScreen() {
     </View>
   );
 
-  const renderHotelsCard = () => (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <View style={styles.cardTitleContainer}>
-          <Ionicons name="bed" size={24} color={travelTheme.accent} />
-          <Text style={styles.cardTitle}>Popular Hotels</Text>
-        </View>
-      </View>
 
-      <View style={styles.hotelsGrid}>
-        {currentCity?.popularHotels?.slice(0, 4).map((hotel, index) => (
-          <View key={index} style={styles.hotelCard}>
-            <Image
-              source={{ uri: currentCity?.heroImages?.[index % (currentCity?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
-              style={styles.hotelImage}
-              resizeMode="cover"
-            />
-            <View style={styles.hotelInfo}>
-              <Text style={styles.hotelName} numberOfLines={1}>{hotel.name}</Text>
-              <Text style={styles.hotelCategory}>{hotel.category}</Text>
-              <Text style={styles.hotelPrice}>{hotel.priceRange}</Text>
-              <Text style={styles.hotelLocation} numberOfLines={1}>{hotel.location}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
-    </View>
-  );
 
   const renderImageGallery = () => (
     <View style={styles.card}>
@@ -649,11 +545,9 @@ export default function CityScreen() {
         <View style={styles.content}>
           {renderOverviewCard()}
           {renderWeatherCard()}
-          {renderBudgetCard()}
           {renderAttractionsCard()}
           {renderCuisineCard()}
           {renderScenicViewpointsCard()}
-          {renderHotelsCard()}
           {renderImageGallery()}
           {renderTravelTipsCard()}
           {renderActionButtons()}

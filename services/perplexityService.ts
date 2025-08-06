@@ -3,6 +3,10 @@ import Constants from 'expo-constants';
 
 const PERPLEXITY_API_KEY = Constants.expoConfig?.extra?.PERPLEXITY_API_KEY || process.env.PERPLEXITY_API_KEY;
 
+// Simple cache for city data
+const cityCache = new Map<string, { data: CityInfo; timestamp: number }>();
+const CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
+
 export interface CityInfo {
   name: string;
   description: string;
@@ -43,15 +47,7 @@ export interface CityInfo {
     mustTry: boolean;
     type: string;
   }[];
-  popularHotels: {
-    name: string;
-    description: string;
-    category: string;
-    priceRange: string;
-    location: string;
-    highlights: string[];
-    amenities: string[];
-  }[];
+
   attractions: {
     name: string;
     description: string;
@@ -143,36 +139,7 @@ export interface CityInfo {
     safety: string[];
     transportation: string[];
   };
-  budgetInfo: {
-    dailyBudget: {
-      budget: string;
-      backpacker: string;
-      midRange: string;
-      luxury: string;
-    };
-    accommodation: {
-      hostel: string;
-      hotel: string;
-      luxury: string;
-      alternatives: string[];
-    };
-    food: {
-      streetFood: string;
-      restaurant: string;
-      fineDining: string;
-      tips: string[];
-    };
-    transportation: {
-      local: string;
-      longDistance: string;
-      tips: string[];
-    };
-    activities: {
-      free: string[];
-      paid: string[];
-      averageCost: string;
-    };
-  };
+
   nightlife: {
     overview: string;
     areas: string[];
@@ -260,12 +227,12 @@ export const perplexityService = {
         'https://api.perplexity.ai/chat/completions',
         {
           search_mode: 'web',
-          reasoning_effort: 'low', // Reduced for faster response
+          reasoning_effort: 'minimal', // Fastest response
           temperature: 0.2,
           top_p: 0.9,
           return_images: false, // Disabled for faster response
           return_related_questions: false,
-          model: 'sonar-pro',
+          model: 'sonar',
           messages: [{ role: 'user', content: 'Hello, test message' }],
         },
         {
@@ -288,139 +255,39 @@ export const perplexityService = {
 
   getCityInfo: async (cityName: string, country?: string): Promise<CityInfo> => {
     const startTime = console.time('Perplexity City Info');
+    
+    const location = country ? `${cityName}, ${country}` : cityName;
+    
+    // Check cache first
+    const cached = cityCache.get(location);
+    if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+      console.log('Using cached data for:', location);
+      console.timeEnd('Perplexity City Info');
+      return cached.data;
+    }
+    
     try {
       if (!PERPLEXITY_API_KEY) {
         throw new Error('PERPLEXITY_API_KEY is not configured. Please add your Perplexity API key to the .env file.');
       }
 
-      const location = country ? `${cityName}, ${country}` : cityName;
-
-      // Enhanced prompt for comprehensive Mumbai data
-      const prompt = `Provide comprehensive travel information for ${location} in JSON format. Focus on these key areas:
+      // Ultra-fast prompt for any city
+      const prompt = `Quick travel info for ${location} in JSON:
 
 {
-  "description": "Brief 2-3 sentence overview of the city",
-  "detailedDescription": "4-5 sentence detailed description highlighting what makes this city special",
-  "highlights": ["highlight1", "highlight2", "highlight3", "highlight4", "highlight5"],
-  
-  "topAttractions": [
-    {
-      "name": "Attraction name",
-      "description": "Detailed description of what makes this attraction special",
-      "category": "Historical/Cultural/Natural/Religious/Entertainment",
-      "rating": 4.5,
-      "estimatedTime": "Visit duration (e.g., 2-3 hours)",
-      "entryFee": "Cost or Free",
-      "bestTimeToVisit": "Best time of day or season",
-      "highlights": ["What to see/do here"],
-      "tips": ["Visitor tips"]
-    }
-  ],
-  
-  "scenicViewpoints": [
-    {
-      "name": "Viewpoint name",
-      "description": "What makes this viewpoint special",
-      "location": "Where it's located",
-      "bestTimeToVisit": "Best time for photos/views",
-      "howToReach": "How to get there",
-      "highlights": ["What you can see from here"]
-    }
-  ],
-  
-  "localCuisine": [
-    {
-      "name": "Dish name",
-      "description": "Detailed description of the dish and its cultural significance",
-      "price": "Cost range",
-      "whereToTry": "Best places to try this dish",
-      "mustTry": true/false,
-      "type": "Street Food/Restaurant/Dessert/Beverage"
-    }
-  ],
-  
-  "popularHotels": [
-    {
-      "name": "Hotel name",
-      "description": "Brief description of the hotel",
-      "category": "Budget/Mid-range/Luxury",
-      "priceRange": "Price per night",
-      "location": "Area/neighborhood",
-      "highlights": ["What makes this hotel special"],
-      "amenities": ["Key amenities offered"]
-    }
-  ],
-  
-  "travelTips": {
-    "planning": ["Essential planning tips"],
-    "packing": ["What to pack"],
-    "cultural": ["Cultural etiquette and customs"],
-    "budget": ["Budget-saving tips"],
-    "photography": ["Best photography spots and tips"],
-    "safety": ["Safety tips for travelers"],
-    "transportation": ["Getting around the city"]
-  },
-  
-  "bestTimeToVisit": {
-    "season": "Best season",
-    "months": "Specific months",
-    "description": "Why this time is best",
-    "temperature": "Temperature range",
-    "pros": ["pros of visiting during this time"],
-    "cons": ["cons of visiting during this time"]
-  },
-  
-  "budgetInfo": {
-    "dailyBudget": {
-      "backpacker": "Budget range for backpackers",
-      "midRange": "Mid-range budget",
-      "luxury": "Luxury budget"
-    },
-    "accommodation": {
-      "hostel": "Hostel prices",
-      "hotel": "Hotel prices",
-      "luxury": "Luxury prices"
-    },
-    "food": {
-      "streetFood": "Street food costs",
-      "restaurant": "Restaurant costs",
-      "fineDining": "Fine dining costs"
-    },
-    "transportation": {
-      "local": "Local transport costs",
-      "tips": ["Transportation tips"]
-    }
-  },
-  
-  "culture": {
-    "overview": "Cultural overview of the city",
-    "traditions": ["Local traditions"],
-    "festivals": [
-      {
-        "name": "Festival name",
-        "time": "When it happens",
-        "description": "What it's about"
-      }
-    ],
-    "etiquette": ["Cultural etiquette tips"]
-  },
-  
-  "transportation": {
-    "overview": "Transport overview",
-    "options": [
-      {
-        "type": "Transport type",
-        "description": "How it works",
-        "cost": "Cost range",
-        "pros": ["Advantages"],
-        "cons": ["Disadvantages"]
-      }
-    ],
-    "tips": ["Transportation tips"]
-  }
+  "description": "Brief overview",
+  "detailedDescription": "What makes it special",
+  "highlights": ["5 highlights"],
+  "topAttractions": [{"name": "Name", "description": "Brief", "category": "Type", "rating": 4.5, "estimatedTime": "2h", "entryFee": "Cost", "bestTimeToVisit": "Time", "highlights": ["What to see"], "tips": ["Tips"]}],
+  "scenicViewpoints": [{"name": "Name", "description": "Brief", "location": "Where", "bestTimeToVisit": "Time", "howToReach": "How", "highlights": ["Views"]}],
+  "localCuisine": [{"name": "Dish", "description": "Brief", "price": "Cost", "whereToTry": "Where", "mustTry": true, "type": "Type"}],
+  "travelTips": {"planning": ["3 tips"], "cultural": ["3 tips"], "safety": ["3 tips"], "transportation": ["3 tips"]},
+  "bestTimeToVisit": {"season": "Season", "months": "Months", "description": "Why", "temperature": "Temp", "pros": ["2 pros"], "cons": ["2 cons"]},
+  "culture": {"overview": "Overview", "traditions": ["3 traditions"], "etiquette": ["3 tips"]},
+  "transportation": {"overview": "Overview", "options": [{"type": "Type", "description": "How", "cost": "Cost", "pros": ["2 pros"], "cons": ["2 cons"]}]}
 }
 
-Provide detailed, accurate information. Focus on practical travel advice. No citations or markdown formatting.`;
+Be concise. No citations.`;
 
       const response = await axios.post(
         'https://api.perplexity.ai/chat/completions',
@@ -431,7 +298,7 @@ Provide detailed, accurate information. Focus on practical travel advice. No cit
           top_p: 0.9,
           return_images: false, // Disabled for faster response
           return_related_questions: false,
-          model: 'sonar-pro',
+          model: 'sonar',
           messages: [{ role: 'user', content: prompt }],
           web_search_options: {
             search_context_size: 'medium', // Reduced for faster response
@@ -566,26 +433,7 @@ const createFallbackCityData = (cityName: string): CityInfo => ({
     { name: 'Regional Beverage', description: 'Signature drink that locals enjoy throughout the day', price: '$2-5', whereToTry: 'Local cafes and tea shops', mustTry: false, type: 'Beverage' }
   ],
 
-  popularHotels: [
-    {
-      name: 'City Center Hotel',
-      description: 'Comfortable hotel in the heart of the city with easy access to major attractions.',
-      category: 'Mid-range',
-      priceRange: '$80-120 per night',
-      location: 'City center',
-      highlights: ['Central location', 'Modern amenities', 'Friendly staff'],
-      amenities: ['Free WiFi', 'Breakfast included', '24-hour reception']
-    },
-    {
-      name: 'Boutique Heritage Hotel',
-      description: 'Charming boutique hotel housed in a restored historic building.',
-      category: 'Luxury',
-      priceRange: '$150-250 per night',
-      location: 'Historic district',
-      highlights: ['Unique architecture', 'Personalized service', 'Cultural experience'],
-      amenities: ['Spa services', 'Fine dining', 'Concierge service']
-    }
-  ],
+
 
   attractions: [
     {
@@ -721,36 +569,7 @@ const createFallbackCityData = (cityName: string): CityInfo => ({
     transportation: ['Download local transport apps', 'Keep small change for buses', 'Avoid rush hours when possible']
   },
 
-  budgetInfo: {
-    dailyBudget: {
-      budget: '$50-150 per day',
-      backpacker: '$30-50 per day',
-      midRange: '$80-120 per day',
-      luxury: '$200+ per day'
-    },
-    accommodation: {
-      hostel: '$15-30 per night',
-      hotel: '$50-100 per night',
-      luxury: '$150+ per night',
-      alternatives: ['Airbnb', 'Guesthouses', 'Boutique hotels']
-    },
-    food: {
-      streetFood: '$3-8 per meal',
-      restaurant: '$15-25 per meal',
-      fineDining: '$40+ per meal',
-      tips: ['Eat at local markets', 'Try lunch specials', 'Share dishes to try more']
-    },
-    transportation: {
-      local: '$5-15 per day',
-      longDistance: '$20-50 to/from airport',
-      tips: ['Buy day passes', 'Walk when possible', 'Use rideshare apps']
-    },
-    activities: {
-      free: ['Walking tours', 'Public parks', 'Architecture viewing', 'Local markets'],
-      paid: ['Museums', 'Guided tours', 'Cultural shows', 'Day trips'],
-      averageCost: '$10-25 per activity'
-    }
-  },
+
 
   nightlife: {
     overview: 'Vibrant evening scene with options ranging from cozy local bars to cultural performances',
@@ -790,7 +609,6 @@ const validateAndEnhanceCityInfo = (cityInfo: any, cityName: string): CityInfo =
     topAttractions: cityInfo.topAttractions || fallback.topAttractions,
     scenicViewpoints: cityInfo.scenicViewpoints || fallback.scenicViewpoints,
     localCuisine: cityInfo.localCuisine || fallback.localCuisine,
-    popularHotels: cityInfo.popularHotels || fallback.popularHotels,
     attractions: cityInfo.attractions || fallback.attractions,
     culture: cityInfo.culture || fallback.culture,
     transportation: cityInfo.transportation || fallback.transportation,
@@ -802,7 +620,6 @@ const validateAndEnhanceCityInfo = (cityInfo: any, cityName: string): CityInfo =
     weatherInfo: cityInfo.weatherInfo || fallback.weatherInfo,
     safetyTips: cityInfo.safetyTips || fallback.safetyTips,
     travelTips: cityInfo.travelTips || fallback.travelTips,
-    budgetInfo: cityInfo.budgetInfo || fallback.budgetInfo,
     nightlife: cityInfo.nightlife || fallback.nightlife,
     shopping: cityInfo.shopping || fallback.shopping,
     dayTrips: cityInfo.dayTrips || fallback.dayTrips,
