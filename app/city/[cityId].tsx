@@ -3,22 +3,22 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-    ActivityIndicator,
-    Animated,
-    Dimensions,
-    FlatList,
-    Image,
-    Linking,
-    Modal,
-    Platform,
-    RefreshControl,
-    ScrollView,
-    Share,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Animated,
+  Dimensions,
+  FlatList,
+  Image,
+  Linking,
+  Modal,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  Share,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { useSelector } from 'react-redux';
 import CityDetailsSkeleton from '../../components/CityDetailsSkeleton';
@@ -52,7 +52,7 @@ const travelTheme = {
 };
 
 export default function CityScreen() {
-  const { cityId } = useLocalSearchParams();
+  const { cityId, cityData } = useLocalSearchParams();
   const theme = useTheme();
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -60,6 +60,7 @@ export default function CityScreen() {
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
+  const [localCityData, setLocalCityData] = useState<any>(null);
 
   const { currentCity, basicCityInfo, loading, error } = useSelector(
     (state: RootState) => state.cityDetails
@@ -69,6 +70,16 @@ export default function CityScreen() {
   );
 
   useEffect(() => {
+    // Handle city data from wishlist navigation
+    if (cityData) {
+      try {
+        const parsedCityData = JSON.parse(cityData as string);
+        setLocalCityData(parsedCityData);
+      } catch (error) {
+        console.error('Error parsing city data:', error);
+      }
+    }
+
     if (cityId) {
       dispatch(fetchCityDetails(cityId as string));
       loadOpenTripPlaces();
@@ -77,7 +88,7 @@ export default function CityScreen() {
     return () => {
       dispatch(clearCityDetails());
     };
-  }, [cityId, dispatch]);
+  }, [cityId, cityData, dispatch]);
 
   const loadOpenTripPlaces = async () => {
     try {
@@ -198,13 +209,15 @@ export default function CityScreen() {
 
       {/* Hero Info */}
       <View style={styles.heroInfo}>
-        <Text style={styles.cityName}>{currentCity?.name}</Text>
-        <Text style={styles.cityCountry}>{basicCityInfo?.country}</Text>
+        <Text style={styles.cityName}>{localCityData?.name || currentCity?.name}</Text>
+        <Text style={styles.cityCountry}>{localCityData?.country || basicCityInfo?.country}</Text>
         <View style={styles.cityStats}>
           <View style={styles.statItem}>
             <Ionicons name="people" size={14} color="rgba(255,255,255,0.8)" />
             <Text style={styles.statText}>
-              {basicCityInfo?.population ?
+              {localCityData?.population ?
+                `${(localCityData.population / 1000000).toFixed(1)}M people` :
+                basicCityInfo?.population ?
                 `${(basicCityInfo.population / 1000000).toFixed(1)}M people` :
                 'Population data'
               }

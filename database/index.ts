@@ -83,12 +83,20 @@ class SQLiteDatabaseService implements DatabaseService {
         return await placeRepo.getAllPlaces();
     }
 
-    async addToWishlist(userId: number, itemType: string, itemId: string, name: string): Promise<void> {
-        return await wishlistRepo.addToWishlist(userId, itemType, itemId, name);
+    async addToWishlist(userId: number, itemType: string, itemId: string, name: string, itemData?: any): Promise<void> {
+        return await wishlistRepo.addToWishlist(userId, itemType, itemId, name, itemData);
+    }
+
+    async addCityToWishlist(userId: number, cityData: any): Promise<void> {
+        return await wishlistRepo.addCityToWishlist(userId, cityData);
     }
 
     async getWishlist(userId: number): Promise<any[]> {
         return await wishlistRepo.getWishlistByUser(userId);
+    }
+
+    async getWishlistCities(userId: number): Promise<any[]> {
+        return await wishlistRepo.getWishlistCitiesByUser(userId);
     }
 
     async removeFromWishlist(userId: number, itemType: string, itemId: string): Promise<void> {
