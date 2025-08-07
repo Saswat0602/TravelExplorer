@@ -271,23 +271,20 @@ export const perplexityService = {
         throw new Error('PERPLEXITY_API_KEY is not configured. Please add your Perplexity API key to the .env file.');
       }
 
-      // Ultra-fast prompt for any city
-      const prompt = `Quick travel info for ${location} in JSON:
+      // Simplified prompt to reduce load - focus on essential info only
+      const prompt = `Essential travel info for ${location} in JSON (be very brief):
 
 {
-  "description": "Brief overview",
-  "detailedDescription": "What makes it special",
-  "highlights": ["5 highlights"],
-  "topAttractions": [{"name": "Name", "description": "Brief", "category": "Type", "rating": 4.5, "estimatedTime": "2h", "entryFee": "Cost", "bestTimeToVisit": "Time", "highlights": ["What to see"], "tips": ["Tips"]}],
-  "scenicViewpoints": [{"name": "Name", "description": "Brief", "location": "Where", "bestTimeToVisit": "Time", "howToReach": "How", "highlights": ["Views"]}],
-  "localCuisine": [{"name": "Dish", "description": "Brief", "price": "Cost", "whereToTry": "Where", "mustTry": true, "type": "Type"}],
-  "travelTips": {"planning": ["3 tips"], "cultural": ["3 tips"], "safety": ["3 tips"], "transportation": ["3 tips"]},
-  "bestTimeToVisit": {"season": "Season", "months": "Months", "description": "Why", "temperature": "Temp", "pros": ["2 pros"], "cons": ["2 cons"]},
-  "culture": {"overview": "Overview", "traditions": ["3 traditions"], "etiquette": ["3 tips"]},
-  "transportation": {"overview": "Overview", "options": [{"type": "Type", "description": "How", "cost": "Cost", "pros": ["2 pros"], "cons": ["2 cons"]}]}
+  "description": "One sentence overview",
+  "detailedDescription": "Two sentences max",
+  "highlights": ["3 key highlights"],
+  "bestTimeToVisit": {"season": "Season", "months": "Months", "description": "Why", "temperature": "Temp"},
+  "culture": {"overview": "Brief overview", "traditions": ["2 traditions"]},
+  "transportation": {"overview": "Brief overview", "options": [{"type": "Type", "description": "How", "cost": "Cost"}]},
+  "travelTips": {"planning": ["2 tips"], "cultural": ["2 tips"]}
 }
 
-Be concise. No citations.`;
+Keep it minimal and fast. No citations.`;
 
       const response = await axios.post(
         'https://api.perplexity.ai/chat/completions',

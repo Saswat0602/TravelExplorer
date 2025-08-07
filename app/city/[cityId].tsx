@@ -3,28 +3,31 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Animated,
-  Dimensions,
-  FlatList,
-  Image,
-  Linking,
-  Modal,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  Share,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Animated,
+    Dimensions,
+    FlatList,
+    Image,
+    Linking,
+    Modal,
+    Platform,
+    RefreshControl,
+    ScrollView,
+    Share,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { useSelector } from 'react-redux';
 import CityDetailsSkeleton from '../../components/CityDetailsSkeleton';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
 import { useTheme } from '../../hooks/useThemeColor';
+import { openTripMapService } from '../../services/openTripMapService';
 import { RootState } from '../../store';
 import { clearCityDetails, fetchCityDetails } from '../../store/slices/cityDetailsSlice';
+import { setOpenTripPlaces, setError as setPlacesError, setLoading as setPlacesLoading } from '../../store/slices/placesSlice';
 
 const { width, height } = Dimensions.get('window');
 const HEADER_HEIGHT = 60;
@@ -61,16 +64,45 @@ export default function CityScreen() {
   const { currentCity, basicCityInfo, loading, error } = useSelector(
     (state: RootState) => state.cityDetails
   );
+  const { openTripPlaces, isLoading: placesLoading } = useSelector(
+    (state: RootState) => state.places
+  );
 
   useEffect(() => {
     if (cityId) {
       dispatch(fetchCityDetails(cityId as string));
+      loadOpenTripPlaces();
     }
 
     return () => {
       dispatch(clearCityDetails());
     };
   }, [cityId, dispatch]);
+
+  const loadOpenTripPlaces = async () => {
+    try {
+      dispatch(setPlacesLoading(true));
+      dispatch(setPlacesError(null));
+      
+      // Get city coordinates from currentCity or use default coordinates
+      const latitude = currentCity?.locationDetails?.coordinates?.split(',')[0] || 28.6139;
+      const longitude = currentCity?.locationDetails?.coordinates?.split(',')[1] || 77.2090;
+      
+      const places = await openTripMapService.getPlacesByRadius(
+        parseFloat(latitude.toString()),
+        parseFloat(longitude.toString()),
+        5000, // 5km radius
+        15 // limit to 15 places
+      );
+      
+      dispatch(setOpenTripPlaces(places));
+    } catch (error: any) {
+      console.error('Error loading OpenTripMap places:', error);
+      dispatch(setPlacesError(error.message || 'Failed to load places'));
+    } finally {
+      dispatch(setPlacesLoading(false));
+    }
+  };
 
   const handleRefresh = () => {
     if (cityId) {
@@ -315,6 +347,66 @@ export default function CityScreen() {
     </View>
   );
 
+  const renderOpenTripPlacesCard = () => (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <View style={styles.cardTitleContainer}>
+          <Ionicons name="map" size={24} color={travelTheme.accent} />
+          <Text style={styles.cardTitle}>Nearby Places</Text>
+        </View>
+        <TouchableOpacity onPress={() => router.push(`/city/${cityId}/places`)}>
+          <Text style={styles.seeAllButton}>See All</Text>
+        </TouchableOpacity>
+      </View>
+
+      {placesLoading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="small" color={travelTheme.accent} />
+          <Text style={styles.loadingText}>Loading places...</Text>
+        </View>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.attractionsScroll}>
+          {openTripPlaces?.slice(0, 8).map((place, index) => (
+            <TouchableOpacity 
+              key={place.xid} 
+              style={styles.attractionCard}
+              onPress={() => router.push(`/place/${place.xid}`)}
+            >
+              <Image
+                source={{ 
+                  uri: place.image || `https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80&${index}` 
+                }}
+                style={styles.attractionImage}
+                resizeMode="cover"
+              />
+              <LinearGradient
+                colors={['transparent', 'rgba(0,0,0,0.7)']}
+                style={styles.attractionGradient}
+              />
+              <View style={styles.attractionInfo}>
+                <View style={styles.attractionRating}>
+                  <Ionicons name="star" size={12} color="#FFD700" />
+                  <Text style={styles.ratingText}>{place.rate}/5</Text>
+                </View>
+                <Text style={styles.attractionName} numberOfLines={2}>
+                  {place.name}
+                </Text>
+                <Text style={styles.attractionCategory} numberOfLines={1}>
+                  {place.kinds.split(',').slice(0, 2).join(', ').replace(/_/g, ' ')}
+                </Text>
+                <View style={styles.attractionMeta}>
+                  <Text style={styles.attractionTime}>
+                    {(place.dist / 1000).toFixed(1)}km away
+                  </Text>
+                </View>
+              </View>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      )}
+    </View>
+  );
+
   const renderCuisineCard = () => (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
@@ -546,6 +638,7 @@ export default function CityScreen() {
           {renderOverviewCard()}
           {renderWeatherCard()}
           {renderAttractionsCard()}
+          {renderOpenTripPlacesCard()}
           {renderCuisineCard()}
           {renderScenicViewpointsCard()}
           {renderImageGallery()}
@@ -1273,6 +1366,17 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 16,
     fontWeight: '600',
+  },
+
+  // Loading States
+  loadingContainer: {
+    padding: 20,
+    alignItems: 'center',
+  },
+  loadingText: {
+    fontSize: 14,
+    color: travelTheme.textSecondary,
+    marginTop: 8,
   },
 
   // Modal
