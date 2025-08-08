@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { placesCache } from '../utils/cache';
 import { getApiKey } from '../utils/config';
+import { createError, ErrorSeverity } from '../utils/errorHandler';
 
 export interface OpenTripPlace {
   xid: string;
@@ -105,12 +106,8 @@ export const openTripMapService = {
       console.log(`Found ${places.length} places near coordinates`);
       return places;
     } catch (error: any) {
-      console.error('Error fetching places from OpenTripMap:', error);
-      if (error.response) {
-        console.error('Response status:', error.response.status);
-        console.error('Response data:', error.response.data);
-      }
-      throw new Error('Failed to fetch places from OpenTripMap');
+      const appError = createError(error, 'OpenTripMap.getPlacesByRadius', ErrorSeverity.MEDIUM);
+      throw appError;
     }
   },
 
@@ -145,12 +142,8 @@ export const openTripMapService = {
       console.log('Place details fetched successfully:', placeDetails.name);
       return placeDetails;
     } catch (error: any) {
-      console.error('Error fetching place details from OpenTripMap:', error);
-      if (error.response) {
-        console.error('Response status:', error.response.status);
-        console.error('Response data:', error.response.data);
-      }
-      throw new Error('Failed to fetch place details from OpenTripMap');
+      const appError = createError(error, 'OpenTripMap.getPlaceDetails', ErrorSeverity.MEDIUM);
+      throw appError;
     }
   },
 
@@ -190,8 +183,8 @@ export const openTripMapService = {
         limit
       );
     } catch (error: any) {
-      console.error('Error getting places by city:', error);
-      throw new Error(`Failed to get places for ${cityName}`);
+      const appError = createError(error, `OpenTripMap.getPlacesByCity: ${cityName}`, ErrorSeverity.MEDIUM);
+      throw appError;
     }
   },
 
@@ -221,8 +214,8 @@ export const openTripMapService = {
 
       return response.data;
     } catch (error: any) {
-      console.error('Error fetching places by category:', error);
-      throw new Error('Failed to fetch places by category');
+      const appError = createError(error, 'OpenTripMap.getPlacesByCategory', ErrorSeverity.MEDIUM);
+      throw appError;
     }
   },
 

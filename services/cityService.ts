@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { cityCache } from '../utils/cache';
 import { getApiKey } from '../utils/config';
+import { createError, ErrorSeverity } from '../utils/errorHandler';
 
 export interface City {
   id: string;
@@ -61,28 +62,8 @@ export const cityService = {
       return cities;
     } catch (error: any) {
       console.timeEnd('City Search API');
-      console.error('Error searching cities:', error);
-      
-      if (error.response) {
-        // The request was made and the server responded with a status code
-        // that falls out of the range of 2xx
-        console.error('Response status:', error.response.status);
-        console.error('Response data:', error.response.data);
-        
-        if (error.response.status === 403) {
-          throw new Error('API key is invalid or expired. Please check your RapidAPI key.');
-        } else if (error.response.status === 429) {
-          throw new Error('Rate limit exceeded. Please try again later.');
-        } else {
-          throw new Error(`API request failed with status ${error.response.status}`);
-        }
-      } else if (error.request) {
-        // The request was made but no response was received
-        throw new Error('No response from server. Please check your internet connection.');
-      } else {
-        // Something happened in setting up the request that triggered an Error
-        throw new Error(error.message || 'Failed to search cities');
-      }
+      const appError = createError(error, 'CityService.searchCities', ErrorSeverity.MEDIUM);
+      throw appError;
     }
   },
 
@@ -129,21 +110,8 @@ export const cityService = {
       return cityData;
     } catch (error: any) {
       console.timeEnd('City Details API');
-      console.error('Error getting city details:', error);
-      
-      if (error.response) {
-        if (error.response.status === 403) {
-          throw new Error('API key is invalid or expired. Please check your RapidAPI key.');
-        } else if (error.response.status === 429) {
-          throw new Error('Rate limit exceeded. Please try again later.');
-        } else {
-          throw new Error(`API request failed with status ${error.response.status}`);
-        }
-      } else if (error.request) {
-        throw new Error('No response from server. Please check your internet connection.');
-      } else {
-        throw new Error(error.message || 'Failed to get city details');
-      }
+      const appError = createError(error, 'CityService.getCityDetails', ErrorSeverity.MEDIUM);
+      throw appError;
     }
   },
 }; 

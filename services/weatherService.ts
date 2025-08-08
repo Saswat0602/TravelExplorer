@@ -2,6 +2,7 @@ import axios from 'axios';
 import { WeatherData } from '../types';
 import { weatherCache } from '../utils/cache';
 import { getApiKey } from '../utils/config';
+import { createError, ErrorSeverity } from '../utils/errorHandler';
 
 export const weatherService = {
   getCurrentWeather: async (lat: number, lon: number): Promise<WeatherData> => {
@@ -33,8 +34,8 @@ export const weatherService = {
       
       return weatherData;
     } catch (error) {
-      console.error('Error fetching weather:', error);
-      throw new Error('Failed to fetch weather data');
+      const appError = createError(error, 'WeatherService.getCurrentWeather', ErrorSeverity.MEDIUM);
+      throw appError;
     }
   },
 
@@ -67,8 +68,8 @@ export const weatherService = {
       
       return weatherData;
     } catch (error) {
-      console.error('Error fetching weather by city:', error);
-      throw new Error('Failed to fetch weather data');
+      const appError = createError(error, 'WeatherService.getWeatherByCity', ErrorSeverity.MEDIUM);
+      throw appError;
     }
   },
 
@@ -103,8 +104,8 @@ export const weatherService = {
       
       return forecastData;
     } catch (error) {
-      console.error('Error fetching forecast:', error);
-      throw new Error('Failed to fetch forecast data');
+      const appError = createError(error, 'WeatherService.getForecast', ErrorSeverity.MEDIUM);
+      throw appError;
     }
   },
 }; 
