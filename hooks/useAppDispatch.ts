@@ -1,4 +1,5 @@
 import { useDispatch } from 'react-redux';
-import type { AppDispatch } from '../store';
+import type { AppDispatch } from '../types/redux.types';
 
-export const useAppDispatch = () => useDispatch<AppDispatch>(); 
+// Use throughout your app instead of plain `useDispatch`
+export const useAppDispatch = (): AppDispatch => useDispatch<AppDispatch>(); 
