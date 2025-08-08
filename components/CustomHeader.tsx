@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import { useNetworkState } from '../hooks/useOfflineManager';
 import { useThemeColor } from '../hooks/useThemeColor';
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
@@ -23,6 +24,7 @@ export function CustomHeader({
   const theme = useThemeColor({}, 'background');
   const textColor = useThemeColor({}, 'text');
   const cardColor = useThemeColor({}, 'card');
+  const { isOnline } = useNetworkState();
 
   return (
     <View style={[styles.container, { backgroundColor: cardColor }]}>
@@ -42,9 +44,19 @@ export function CustomHeader({
               <Ionicons name="chevron-back" size={24} color={textColor} />
             </TouchableOpacity>
           )}
-          <ThemedText type="defaultSemiBold" style={styles.title}>
-            {title}
-          </ThemedText>
+          <View style={styles.titleContainer}>
+            <ThemedText type="defaultSemiBold" style={styles.title}>
+              {title}
+            </ThemedText>
+            {!isOnline && (
+              <View style={styles.offlineIndicator}>
+                <Ionicons name="cloud-offline" size={16} color={textColor} />
+                <ThemedText type="default" style={styles.offlineText}>
+                  Offline
+                </ThemedText>
+              </View>
+            )}
+          </View>
         </View>
 
         <View style={styles.rightSection}>
@@ -93,8 +105,21 @@ const styles = StyleSheet.create({
     padding: 4,
     marginRight: 8,
   },
+  titleContainer: {
+    flex: 1,
+  },
   title: {
     fontSize: 18,
     fontWeight: '600',
+  },
+  offlineIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 2,
+  },
+  offlineText: {
+    fontSize: 12,
+    marginLeft: 4,
+    opacity: 0.8,
   },
 });
