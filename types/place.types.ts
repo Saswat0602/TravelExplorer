@@ -31,6 +31,7 @@ export interface OpenTripPlace {
     lon: number;
     lat: number;
   };
+  image?: string; // Add missing image property
 }
 
 // OpenTripMap place details interface

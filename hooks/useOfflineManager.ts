@@ -1,6 +1,6 @@
 import NetInfo from '@react-native-community/netinfo';
 import { useCallback, useEffect, useState } from 'react';
-import { NetworkState, UseOfflineManagerReturn, UseNetworkStateReturn } from '../types/offline.types';
+import { NetworkState, UseOfflineManagerReturn } from '../types/offline.types';
 
 export function useOfflineManager(): UseOfflineManagerReturn {
   const [isOnline, setIsOnline] = useState(true);
