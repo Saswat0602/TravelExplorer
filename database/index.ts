@@ -6,6 +6,7 @@ import * as searchHistoryRepo from './Repository/searchHistoryRepository';
 import * as tripRepo from './Repository/tripRepository';
 import * as userRepo from './Repository/userRepository';
 import * as wishlistRepo from './Repository/wishlistRepository';
+import * as weatherRepo from './Repository/weatherRepository';
 
 export interface DatabaseService {
     init(): Promise<void>;
@@ -31,6 +32,13 @@ export interface DatabaseService {
     clearSearchHistory(userId: number): Promise<void>;
     saveAppSettings(userId: number, settings: any): Promise<void>;
     getAppSettings(userId: number): Promise<any>;
+    // Weather data methods
+    saveWeatherData(weatherData: any): Promise<void>;
+    getWeatherData(locationKey: string): Promise<any>;
+    getWeatherByCoordinates(lat: number, lon: number): Promise<any>;
+    getWeatherByCity(cityName: string): Promise<any>;
+    updateWeatherData(locationKey: string, weatherData: any): Promise<void>;
+    deleteWeatherData(locationKey: string): Promise<void>;
     clearAllData(): Promise<void>;
 }
 
@@ -49,6 +57,7 @@ class SQLiteDatabaseService implements DatabaseService {
                 await tripRepo.createTripPlacesTable();
                 await searchHistoryRepo.createSearchHistoryTable();
                 await appSettingsRepo.createAppSettingsTable();
+                await weatherRepo.createWeatherTable();
             });
 
             console.log('✅ Database initialization completed successfully');
@@ -152,6 +161,31 @@ class SQLiteDatabaseService implements DatabaseService {
 
     async getAppSettings(userId: number): Promise<any> {
         return await appSettingsRepo.getAppSettingsByUser(userId);
+    }
+
+    // Weather data methods
+    async saveWeatherData(weatherData: any): Promise<void> {
+        return await weatherRepo.saveWeatherData(weatherData);
+    }
+
+    async getWeatherData(locationKey: string): Promise<any> {
+        return await weatherRepo.getWeatherData(locationKey);
+    }
+
+    async getWeatherByCoordinates(lat: number, lon: number): Promise<any> {
+        return await weatherRepo.getWeatherByCoordinates(lat, lon);
+    }
+
+    async getWeatherByCity(cityName: string): Promise<any> {
+        return await weatherRepo.getWeatherByCity(cityName);
+    }
+
+    async updateWeatherData(locationKey: string, weatherData: any): Promise<void> {
+        return await weatherRepo.updateWeatherData(locationKey, weatherData);
+    }
+
+    async deleteWeatherData(locationKey: string): Promise<void> {
+        return await weatherRepo.deleteWeatherData(locationKey);
     }
 
     async clearAllData(): Promise<void> {

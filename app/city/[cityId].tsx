@@ -3,28 +3,30 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Animated,
-  Dimensions,
-  FlatList,
-  Image,
-  Linking,
-  Modal,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  Share,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Animated,
+    Dimensions,
+    FlatList,
+    Image,
+    Linking,
+    Modal,
+    Platform,
+    RefreshControl,
+    ScrollView,
+    Share,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { useSelector } from 'react-redux';
 import CityDetailsSkeleton from '../../components/CityDetailsSkeleton';
+import { WeatherForecast } from '../../components/WeatherForecast';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
 import { useTheme } from '../../hooks/useThemeColor';
 import { openTripMapService } from '../../services/openTripMapService';
+import { weatherService } from '../../services/weatherService';
 import { RootState } from '../../store';
 import { clearCityDetails, fetchCityDetails } from '../../store/slices/cityDetailsSlice';
 import { setOpenTripPlaces, setError as setPlacesError, setLoading as setPlacesLoading } from '../../store/slices/placesSlice';
@@ -61,6 +63,8 @@ export default function CityScreen() {
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isFavorite, setIsFavorite] = useState(false);
   const [localCityData, setLocalCityData] = useState<any>(null);
+  const [weatherData, setWeatherData] = useState<any>(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
 
   const { currentCity, basicCityInfo, loading, error } = useSelector(
     (state: RootState) => state.cityDetails
@@ -83,12 +87,28 @@ export default function CityScreen() {
     if (cityId) {
       dispatch(fetchCityDetails(cityId as string));
       loadOpenTripPlaces();
+      loadWeatherData();
     }
 
     return () => {
       dispatch(clearCityDetails());
     };
   }, [cityId, cityData, dispatch]);
+
+  const loadWeatherData = async () => {
+    try {
+      setWeatherLoading(true);
+      const cityName = localCityData?.name || currentCity?.name;
+      if (cityName) {
+        const weather = await weatherService.getCityWeatherWithForecast(cityName);
+        setWeatherData(weather);
+      }
+    } catch (error) {
+      console.error('Error loading weather data:', error);
+    } finally {
+      setWeatherLoading(false);
+    }
+  };
 
   const loadOpenTripPlaces = async () => {
     try {
@@ -271,47 +291,13 @@ export default function CityScreen() {
   );
 
   const renderWeatherCard = () => (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <View style={styles.cardTitleContainer}>
-          <Ionicons name="partly-sunny" size={24} color={travelTheme.accent} />
-          <Text style={styles.cardTitle}>Weather & Best Time</Text>
-        </View>
-      </View>
-
-      <View style={styles.bestTimeContainer}>
-        <View style={styles.bestTimeCard}>
-          <Text style={styles.bestTimeSeason}>
-            {currentCity?.bestTimeToVisit?.season}
-          </Text>
-          <Text style={styles.bestTimeMonths}>
-            {currentCity?.bestTimeToVisit?.months}
-          </Text>
-          <Text style={styles.bestTimeTemp}>
-            {currentCity?.bestTimeToVisit?.temperature}
-          </Text>
-        </View>
-        <View style={styles.bestTimeDetails}>
-          <Text style={styles.bestTimeDescription}>
-            {currentCity?.bestTimeToVisit?.description}
-          </Text>
-        </View>
-      </View>
-
-      {currentCity?.weatherInfo?.seasons && (
-        <View style={styles.seasonsGrid}>
-          {currentCity.weatherInfo.seasons.slice(0, 4).map((season, index) => (
-            <View key={index} style={styles.seasonCard}>
-              <Text style={styles.seasonName}>{season.season}</Text>
-              <Text style={styles.seasonTemp}>{season.temperature}</Text>
-              <Text style={styles.seasonDesc} numberOfLines={2}>
-                {season.description}
-              </Text>
-            </View>
-          ))}
-        </View>
-      )}
-    </View>
+    <WeatherForecast
+      weatherData={weatherData}
+      title="Weather & Best Time"
+      showAQI={true}
+      onRefresh={loadWeatherData}
+      loading={weatherLoading}
+    />
   );
 
 

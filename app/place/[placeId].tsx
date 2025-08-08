@@ -16,10 +16,12 @@ import {
     TouchableOpacity,
     View
 } from 'react-native';
+import { WeatherForecast } from '../../components/WeatherForecast';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
 import { useAppSelector } from '../../hooks/useAppSelector';
 import { useTheme } from '../../hooks/useThemeColor';
 import { openTripMapService } from '../../services/openTripMapService';
+import { weatherService } from '../../services/weatherService';
 import {
     clearCurrentOpenTripPlace,
     setCurrentOpenTripPlace,
@@ -38,6 +40,8 @@ export default function PlaceDetailScreen() {
   
   const { currentOpenTripPlace, isLoading, error } = useAppSelector((state: any) => state.places);
   const [refreshing, setRefreshing] = useState(false);
+  const [weatherData, setWeatherData] = useState<any>(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
 
   useEffect(() => {
     if (placeId) {
@@ -49,6 +53,23 @@ export default function PlaceDetailScreen() {
     };
   }, [placeId]);
 
+  const loadWeatherData = async () => {
+    try {
+      setWeatherLoading(true);
+      if (currentOpenTripPlace?.point?.lat && currentOpenTripPlace?.point?.lon) {
+        const weather = await weatherService.getPlaceWeather(
+          currentOpenTripPlace.point.lat,
+          currentOpenTripPlace.point.lon
+        );
+        setWeatherData(weather);
+      }
+    } catch (error) {
+      console.error('Error loading weather data:', error);
+    } finally {
+      setWeatherLoading(false);
+    }
+  };
+
   const loadPlaceDetails = async (xid: string) => {
     try {
       dispatch(setLoading(true));
@@ -56,6 +77,11 @@ export default function PlaceDetailScreen() {
       
       const placeDetails = await openTripMapService.getPlaceDetails(xid);
       dispatch(setCurrentOpenTripPlace(placeDetails));
+      
+      // Load weather data after place details are loaded
+      if (placeDetails?.point?.lat && placeDetails?.point?.lon) {
+        loadWeatherData();
+      }
     } catch (error: any) {
       console.error('Error loading place details:', error);
       dispatch(setError(error.message || 'Failed to load place details'));
@@ -263,6 +289,28 @@ export default function PlaceDetailScreen() {
                   </Text>
                 </View>
               </View>
+              
+              {/* Navigation Button */}
+              <TouchableOpacity
+                style={[styles.navigateButton, { backgroundColor: theme.primary }]}
+                onPress={handleNavigate}
+              >
+                <Ionicons name="navigate" size={20} color="white" />
+                <Text style={styles.navigateButtonText}>Navigate to Location</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* Weather */}
+          {weatherData && (
+            <View style={styles.section}>
+              <WeatherForecast
+                weatherData={weatherData}
+                title="Local Weather"
+                showAQI={true}
+                onRefresh={loadWeatherData}
+                loading={weatherLoading}
+              />
             </View>
           )}
 
@@ -498,6 +546,21 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
     marginBottom: 20,
+  },
+  navigateButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    marginTop: 12,
+  },
+  navigateButtonText: {
+    color: 'white',
+    fontSize: 14,
+    fontWeight: '600',
+    marginLeft: 6,
   },
   retryButton: {
     paddingHorizontal: 20,

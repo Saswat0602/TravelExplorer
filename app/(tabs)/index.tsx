@@ -11,6 +11,7 @@ import {
     View
 } from 'react-native';
 import { CustomHeader } from '../../components/CustomHeader';
+import { WeatherForecast } from '../../components/WeatherForecast';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
 import { useAppSelector } from '../../hooks/useAppSelector';
 import { useTheme } from '../../hooks/useThemeColor';
@@ -54,8 +55,8 @@ export default function HomeScreen() {
       const location = await Location.getCurrentPositionAsync({});
       const { latitude, longitude } = location.coords;
 
-      // Fetch weather data
-      const weatherData = await weatherService.getCurrentWeather(latitude, longitude);
+      // Fetch weather data with 3-day forecast
+      const weatherData = await weatherService.getThreeDayForecast(latitude, longitude);
       dispatch(setCurrentWeather(weatherData));
     } catch (error) {
       console.error('Error fetching weather:', error);
@@ -114,51 +115,14 @@ export default function HomeScreen() {
   const renderWeatherCard = () => {
     if (!currentWeather) return null;
 
-    const { current, location } = currentWeather;
-    const isDay = current.is_day === 1;
-
     return (
-      <View style={[styles.weatherCard, { backgroundColor: theme.card }]}>
-        <View style={styles.weatherHeader}>
-          <View>
-            <Text style={[styles.locationText, { color: theme.text }]}>
-              {location.name}, {location.country}
-            </Text>
-            <Text style={[styles.weatherText, { color: theme.textSecondary }]}>
-              {current.condition.text}
-            </Text>
-          </View>
-          <View style={styles.temperatureContainer}>
-            <Text style={[styles.temperature, { color: theme.text }]}>
-              {Math.round(current.temp_c)}°
-            </Text>
-            <Text style={[styles.feelsLike, { color: theme.textSecondary }]}>
-              Feels like {Math.round(current.feelslike_c)}°
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.weatherDetails}>
-          <View style={styles.weatherDetail}>
-            <Ionicons name="water" size={16} color={theme.textSecondary} />
-            <Text style={[styles.detailText, { color: theme.textSecondary }]}>
-              {current.humidity}%
-            </Text>
-          </View>
-          <View style={styles.weatherDetail}>
-            <Ionicons name="speedometer" size={16} color={theme.textSecondary} />
-            <Text style={[styles.detailText, { color: theme.textSecondary }]}>
-              {current.wind_kph} km/h
-            </Text>
-          </View>
-          <View style={styles.weatherDetail}>
-            <Ionicons name="eye" size={16} color={theme.textSecondary} />
-            <Text style={[styles.detailText, { color: theme.textSecondary }]}>
-              {current.vis_km} km
-            </Text>
-          </View>
-        </View>
-      </View>
+      <WeatherForecast
+        weatherData={currentWeather}
+        title="Current Weather"
+        showAQI={true}
+        onRefresh={getCurrentLocationWeather}
+        loading={isLoading}
+      />
     );
   };
 
