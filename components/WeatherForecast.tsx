@@ -13,16 +13,11 @@ import {
 } from 'react-native';
 import { useTheme } from '../hooks/useThemeColor';
 import { BORDER_RADIUS, COMMON_STYLES, SPACING } from '../utils/designSystem';
+import { WeatherForecastSkeleton } from './WeatherForecastSkeleton';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-interface WeatherForecastProps {
-  weatherData: any;
-  title?: string;
-  showAQI?: boolean;
-  onRefresh?: () => void;
-  loading?: boolean;
-}
+import { WeatherForecastProps } from '../types/weather.types';
 
 export function WeatherForecast({ 
   weatherData, 
@@ -36,7 +31,11 @@ export function WeatherForecast({
   const [modalVisible, setModalVisible] = useState(false);
   const [scaleValue] = useState(new Animated.Value(0));
 
-  if (!weatherData || !weatherData.forecast) {
+  if (loading) {
+    return <WeatherForecastSkeleton />;
+  }
+
+  if (!weatherData?.forecast) {
     return (
       <View style={[styles.container, { backgroundColor: theme.card }]}>
         <View style={styles.emptyState}>
@@ -250,8 +249,8 @@ export function WeatherForecast({
 
   const renderForecastDay = (day: any, index: number) => {
     const date = new Date(day.date);
-    const dayName = date.toLocaleDateString('en-US', { weekday: 'long' });
-    const monthDay = date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+    const monthDay = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const isToday = index === 0;
 
     return (
@@ -259,9 +258,9 @@ export function WeatherForecast({
         key={index}
         onPress={() => handleDayPress(day, index)}
         activeOpacity={0.7}
-        style={[styles.forecastDayCard, { backgroundColor: theme.background }]}
+        style={[styles.forecastDayRow, { backgroundColor: theme.background }]}
       >
-        <View style={styles.forecastCardHeader}>
+        <View style={styles.forecastRowLeft}>
           <Text style={[styles.forecastDayName, { color: theme.text }]}>
             {isToday ? 'Today' : dayName}
           </Text>
@@ -270,60 +269,31 @@ export function WeatherForecast({
           </Text>
         </View>
 
-        <View style={styles.forecastMainInfo}>
-          <View style={styles.forecastWeatherIcon}>
-            {day.day.condition?.icon && (
-              <Image 
-                source={{ uri: `https:${day.day.condition.icon}` }}
-                style={styles.forecastIcon}
-              />
-            )}
-          </View>
-
-          <View style={styles.forecastTemps}>
-            <Text style={[styles.forecastHighTemp, { color: theme.text }]}>
-              {Math.round(day.day.maxtemp_c)}°
-            </Text>
-            <View style={styles.tempRange}>
-              <View style={[styles.tempBar, { backgroundColor: theme.textSecondary + '30' }]}>
-                <View style={[styles.tempBarFill, { backgroundColor: theme.primary }]} />
-              </View>
-            </View>
-            <Text style={[styles.forecastLowTemp, { color: theme.textSecondary }]}>
-              {Math.round(day.day.mintemp_c)}°
-            </Text>
-          </View>
+        <View style={styles.forecastRowCenter}>
+          {day.day.condition?.icon && (
+            <Image 
+              source={{ uri: `https:${day.day.condition.icon}` }}
+              style={styles.forecastRowIcon}
+            />
+          )}
+          <Text style={[styles.forecastCondition, { color: theme.textSecondary }]}>
+            {day.day.condition?.text || 'Unknown'}
+          </Text>
         </View>
 
-        <Text style={[styles.forecastCondition, { color: theme.textSecondary }]}>
-          {day.day.condition?.text || 'Unknown'}
-        </Text>
-
-        <View style={styles.forecastQuickStats}>
-          <View style={styles.quickStat}>
-            <Ionicons name="rainy" size={16} color={theme.primary} />
-            <Text style={[styles.quickStatText, { color: theme.textSecondary }]}>
+        <View style={styles.forecastRowRight}>
+          <Text style={[styles.forecastHighTemp, { color: theme.text }]}>
+            {Math.round(day.day.maxtemp_c)}°
+          </Text>
+          <Text style={[styles.forecastLowTemp, { color: theme.textSecondary }]}>
+            {Math.round(day.day.mintemp_c)}°
+          </Text>
+          <View style={styles.forecastRowStats}>
+            <Ionicons name="rainy" size={12} color={theme.primary} />
+            <Text style={[styles.forecastRowStatText, { color: theme.textSecondary }]}>
               {Math.round(day.day.daily_chance_of_rain)}%
             </Text>
           </View>
-          <View style={styles.quickStat}>
-            <Ionicons name="water" size={16} color={theme.primary} />
-            <Text style={[styles.quickStatText, { color: theme.textSecondary }]}>
-              {day.day.avghumidity}%
-            </Text>
-          </View>
-          <View style={styles.quickStat}>
-            <Ionicons name="navigate" size={16} color={theme.primary} />
-            <Text style={[styles.quickStatText, { color: theme.textSecondary }]}>
-              {Math.round(day.day.maxwind_kph)} km/h
-            </Text>
-          </View>
-        </View>
-
-        <View style={[styles.tapHint, { backgroundColor: theme.primary + '10' }]}>
-          <Text style={[styles.tapHintText, { color: theme.primary }]}>
-            Tap for details
-          </Text>
         </View>
       </TouchableOpacity>
     );
@@ -517,33 +487,25 @@ export function WeatherForecast({
         </View>
       </View>
 
-      <ScrollView 
-        horizontal 
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        <View style={styles.content}>
-          {renderCurrentWeather()}
-          
-          <View style={styles.forecastContainer}>
-            <View style={styles.forecastHeader}>
-              <Text style={[styles.forecastTitle, { color: theme.text }]}>
-                3-Day Forecast
-              </Text>
-              <Text style={[styles.forecastSubtitle, { color: theme.textSecondary }]}>
-                Tap any day for detailed information
-              </Text>
-            </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              <View style={styles.forecastDays}>
-                {forecastday.map((day: any, index: number) => 
-                  renderForecastDay(day, index)
-                )}
-              </View>
-            </ScrollView>
+      <View style={styles.content}>
+        {renderCurrentWeather()}
+        
+        <View style={styles.forecastContainer}>
+          <View style={styles.forecastHeader}>
+            <Text style={[styles.forecastTitle, { color: theme.text }]}>
+              3-Day Forecast
+            </Text>
+            <Text style={[styles.forecastSubtitle, { color: theme.textSecondary }]}>
+              Tap any day for detailed information
+            </Text>
+          </View>
+          <View style={styles.forecastDays}>
+            {forecastday.map((day: any, index: number) => 
+              renderForecastDay(day, index)
+            )}
           </View>
         </View>
-      </ScrollView>
+      </View>
 
       {renderDetailModal()}
     </View>
@@ -580,11 +542,9 @@ const styles = StyleSheet.create({
     marginLeft: SPACING.xs,
     fontWeight: '500',
   },
-  scrollContent: {
-    paddingRight: SPACING.lg,
-  },
+
   content: {
-    flexDirection: 'row',
+    width: '100%',
   },
   emptyState: {
     alignItems: 'center',
@@ -610,10 +570,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   currentWeather: {
-    width: 320,
+    width: '100%',
     borderRadius: BORDER_RADIUS.xl,
-    padding: SPACING.lg,
-    marginRight: SPACING.lg,
+    padding: SPACING.md,
+    marginBottom: SPACING.lg,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
@@ -624,7 +584,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: SPACING.lg,
+    marginBottom: SPACING.md,
   },
   currentTitle: {
     fontSize: 20,
@@ -646,16 +606,16 @@ const styles = StyleSheet.create({
   },
   currentMainContent: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    marginBottom: SPACING.lg,
+    alignItems: 'center',
+    marginBottom: SPACING.md,
   },
   temperatureSection: {
     flex: 1,
   },
   temperature: {
-    fontSize: 72,
+    fontSize: 48,
     fontWeight: '300',
-    lineHeight: 80,
+    lineHeight: 56,
     letterSpacing: -2,
   },
   feelsLike: {
@@ -672,8 +632,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   weatherIcon: {
-    width: 80,
-    height: 80,
+    width: 60,
+    height: 60,
   },
   conditionText: {
     fontSize: 16,
@@ -686,7 +646,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    marginBottom: SPACING.lg,
+    marginBottom: SPACING.md,
   },
   detailCard: {
     width: '48%',
@@ -771,7 +731,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   forecastContainer: {
-    minWidth: 280,
+    width: '100%',
   },
   forecastHeader: {
     marginBottom: SPACING.lg,
@@ -785,8 +745,47 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xs,
   },
   forecastDays: {
+    gap: SPACING.sm,
+  },
+  forecastDayRow: {
     flexDirection: 'row',
-    gap: SPACING.md,
+    alignItems: 'center',
+    padding: SPACING.md,
+    borderRadius: BORDER_RADIUS.lg,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  forecastRowLeft: {
+    width: 60,
+    alignItems: 'flex-start',
+  },
+  forecastRowCenter: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: SPACING.md,
+  },
+  forecastRowIcon: {
+    width: 40,
+    height: 40,
+    marginRight: SPACING.sm,
+  },
+  forecastRowRight: {
+    alignItems: 'flex-end',
+    minWidth: 80,
+  },
+  forecastRowStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: SPACING.xs,
+  },
+  forecastRowStatText: {
+    fontSize: 10,
+    fontWeight: '500',
+    marginLeft: 2,
   },
   forecastDayCard: {
     width: 200,
@@ -1021,5 +1020,33 @@ const styles = StyleSheet.create({
   astroTime: {
     fontSize: 16,
     fontWeight: '700',
+  },
+  // Skeleton Styles
+  skeletonText: {
+    height: 12,
+    borderRadius: 6,
+    marginVertical: 2,
+  },
+  skeletonTemperature: {
+    height: 56,
+    width: 120,
+    borderRadius: 8,
+    marginBottom: SPACING.xs,
+  },
+  skeletonWeatherIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+  },
+  skeletonDetailIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    marginBottom: SPACING.sm,
+  },
+  skeletonRefreshButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
   },
 });

@@ -79,14 +79,12 @@ export default function CityScreen() {
       try {
         const parsedCityData = JSON.parse(cityData as string);
         setLocalCityData(parsedCityData);
-        console.log('📍 Parsed city data:', parsedCityData?.name);
       } catch (error) {
         console.error('Error parsing city data:', error);
       }
     }
 
     if (cityId) {
-      console.log('🏙️ Loading city details for ID:', cityId);
       dispatch(fetchCityDetails(cityId as string));
       loadOpenTripPlaces();
       loadWeatherData();
@@ -100,80 +98,39 @@ export default function CityScreen() {
   // Reload weather data when city data changes
   useEffect(() => {
     if (localCityData?.name || currentCity?.name || basicCityInfo?.name) {
-      console.log('🔄 Reloading weather data due to city data change');
       loadWeatherData();
     }
   }, [localCityData, currentCity, basicCityInfo]);
 
-  // Test weather API on component mount
-  useEffect(() => {
-    const testWeatherAPI = async () => {
-      console.log('🧪 CityScreen: Testing weather API with Bhubaneswar...');
-      try {
-        const testWeather = await weatherService.getCityWeatherDirect('Bhubaneswar');
-        console.log('✅ CityScreen: Test API call successful:', testWeather?.location?.name);
-      } catch (error) {
-        console.error('❌ CityScreen: Test API call failed:', error);
-      }
-    };
-    
-    testWeatherAPI();
-  }, []);
-
   const loadWeatherData = async () => {
     try {
       setWeatherLoading(true);
-      console.log('🌤️ CityScreen: Starting weather data loading...');
       
       // Get city name from multiple sources
       const cityName = localCityData?.name || currentCity?.name || basicCityInfo?.name;
-      console.log('🏙️ CityScreen: Available city names:', {
-        localCityData: localCityData?.name,
-        currentCity: currentCity?.name,
-        basicCityInfo: basicCityInfo?.name,
-        finalCityName: cityName
-      });
       
       if (cityName) {
-        console.log('🌤️ CityScreen: Loading weather data for city:', cityName);
-        
         // Try the weather service first
         try {
-          console.log('🔄 CityScreen: Trying weather service...');
           const weather = await weatherService.getCityWeatherWithForecast(cityName);
-          console.log('✅ CityScreen: Weather data loaded via service:', weather?.location?.name);
-          console.log('📊 CityScreen: Weather data structure:', {
-            hasLocation: !!weather?.location,
-            hasCurrent: !!weather?.current,
-            hasForecast: !!weather?.forecast,
-            forecastDays: weather?.forecast?.forecastday?.length
-          });
           setWeatherData(weather);
         } catch (serviceError) {
-          console.warn('⚠️ CityScreen: Weather service failed, trying direct API call');
-          console.error('❌ CityScreen: Service error details:', serviceError);
-          
-          // Fallback: Use the new direct API method
+          // Fallback: Use the direct API method
           try {
-            console.log('🔄 CityScreen: Trying direct API call...');
             const weather = await weatherService.getCityWeatherDirect(cityName);
-            console.log('✅ CityScreen: Weather data loaded via direct API:', weather?.location?.name);
             setWeatherData(weather);
           } catch (directError) {
-            console.error('❌ CityScreen: Direct API also failed:', directError);
             throw directError;
           }
         }
       } else {
-        console.warn('⚠️ CityScreen: No city name available for weather data');
         setWeatherData(null);
       }
     } catch (error) {
-      console.error('❌ CityScreen: Error loading weather data:', error);
+      console.error('Error loading weather data:', error);
       setWeatherData(null);
     } finally {
       setWeatherLoading(false);
-      console.log('🏁 CityScreen: Weather loading completed');
     }
   };
 

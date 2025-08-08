@@ -1,62 +1,6 @@
-import { useState, useCallback } from 'react';
-import { ErrorType, ErrorSeverity, AppError } from '../utils/errorHandler';
-
-interface AlertConfig {
-  title: string;
-  message: string;
-  type?: 'success' | 'error' | 'warning' | 'info';
-  severity?: ErrorSeverity;
-  errorType?: ErrorType;
-  buttons?: Array<{
-    text: string;
-    onPress: () => void;
-    style?: 'primary' | 'secondary' | 'destructive';
-  }>;
-  autoDismiss?: boolean;
-  autoDismissDelay?: number;
-  showIcon?: boolean;
-  showCloseButton?: boolean;
-}
-
-interface ToastConfig {
-  message: string;
-  type?: 'success' | 'error' | 'warning' | 'info';
-  autoDismiss?: boolean;
-  autoDismissDelay?: number;
-}
-
-interface UseAlertReturn {
-  // Alert state
-  alertVisible: boolean;
-  alertConfig: AlertConfig | null;
-  
-  // Toast state
-  toastVisible: boolean;
-  toastConfig: ToastConfig | null;
-  
-  // Alert actions
-  showAlert: (config: AlertConfig) => void;
-  hideAlert: () => void;
-  
-  // Toast actions
-  showToast: (config: ToastConfig) => void;
-  hideToast: () => void;
-  
-  // Convenience methods
-  showSuccess: (title: string, message: string) => void;
-  showError: (title: string, message: string, errorType?: ErrorType) => void;
-  showWarning: (title: string, message: string) => void;
-  showInfo: (title: string, message: string) => void;
-  
-  // Error handling
-  showErrorFromAppError: (error: AppError) => void;
-  
-  // Quick toasts
-  showSuccessToast: (message: string) => void;
-  showErrorToast: (message: string) => void;
-  showWarningToast: (message: string) => void;
-  showInfoToast: (message: string) => void;
-}
+import { createContext, useCallback, useContext, useState } from 'react';
+import { AlertConfig, AlertContextType, ToastConfig, UseAlertReturn } from '../types/alert.types';
+import { AppError, ErrorSeverity, ErrorType } from '../utils/errorHandler';
 
 export function useAlert(): UseAlertReturn {
   const [alertVisible, setAlertVisible] = useState(false);
@@ -231,8 +175,6 @@ export function useAlert(): UseAlertReturn {
 }
 
 // Global alert context for app-wide usage
-interface AlertContextType extends UseAlertReturn {}
-
 const AlertContext = createContext<AlertContextType | null>(null);
 
 export function AlertProvider({ children }: { children: React.ReactNode }) {
