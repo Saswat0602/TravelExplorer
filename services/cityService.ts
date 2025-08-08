@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { cityCache } from '../utils/cache';
 import { getApiKey } from '../utils/config';
 
 export interface City {
@@ -14,6 +15,16 @@ export interface City {
 export const cityService = {
   searchCities: async (query: string): Promise<City[]> => {
     const startTime = console.time('City Search API');
+    const cacheKey = `city_search_${query.toLowerCase()}`;
+    
+    // Check cache first
+    const cached = cityCache.get(cacheKey);
+    if (cached) {
+      console.log('Using cached city search results for:', query);
+      console.timeEnd('City Search API');
+      return cached;
+    }
+
     try {
       console.log('Searching cities with query:', query);
 
@@ -34,7 +45,7 @@ export const cityService = {
       
       console.timeEnd('City Search API');
       
-      return response.data.data.map((city: any) => ({
+      const cities = response.data.data.map((city: any) => ({
         id: city.id.toString(),
         name: city.city,
         country: city.country,
@@ -43,6 +54,11 @@ export const cityService = {
         population: city.population,
         region: city.region,
       }));
+
+      // Cache the results
+      await cityCache.set(cacheKey, cities);
+      
+      return cities;
     } catch (error: any) {
       console.timeEnd('City Search API');
       console.error('Error searching cities:', error);
@@ -72,8 +88,17 @@ export const cityService = {
 
   getCityDetails: async (cityId: string): Promise<City> => {
     const startTime = console.time('City Details API');
-    try {
+    const cacheKey = `city_details_${cityId}`;
+    
+    // Check cache first
+    const cached = cityCache.get(cacheKey);
+    if (cached) {
+      console.log('Using cached city details for:', cityId);
+      console.timeEnd('City Details API');
+      return cached;
+    }
 
+    try {
 
       const response = await axios.get(
         `https://wft-geo-db.p.rapidapi.com/v1/geo/cities/${cityId}`,
@@ -88,7 +113,7 @@ export const cityService = {
       console.timeEnd('City Details API');
       
       const city = response.data.data;
-      return {
+      const cityData = {
         id: city.id.toString(),
         name: city.city,
         country: city.country,
@@ -97,6 +122,11 @@ export const cityService = {
         population: city.population,
         region: city.region,
       };
+
+      // Cache the results
+      await cityCache.set(cacheKey, cityData);
+      
+      return cityData;
     } catch (error: any) {
       console.timeEnd('City Details API');
       console.error('Error getting city details:', error);

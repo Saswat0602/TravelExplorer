@@ -1,9 +1,6 @@
 import axios from 'axios';
+import { placesCache } from '../utils/cache';
 import { getApiKey } from '../utils/config';
-
-// Cache for places data
-const placesCache = new Map<string, { data: any; timestamp: number }>();
-const CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
 
 export interface OpenTripPlace {
   xid: string;
@@ -77,9 +74,9 @@ export const openTripMapService = {
     
     // Check cache first
     const cached = placesCache.get(cacheKey);
-    if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+    if (cached) {
       console.log('Using cached places data for:', cacheKey);
-      return cached.data;
+      return cached;
     }
 
     try {
@@ -103,10 +100,7 @@ export const openTripMapService = {
       const places = response.data;
       
       // Cache the results
-      placesCache.set(cacheKey, {
-        data: places,
-        timestamp: Date.now(),
-      });
+      await placesCache.set(cacheKey, places);
 
       console.log(`Found ${places.length} places near coordinates`);
       return places;
@@ -126,9 +120,9 @@ export const openTripMapService = {
     
     // Check cache first
     const cached = placesCache.get(cacheKey);
-    if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+    if (cached) {
       console.log('Using cached place details for:', xid);
-      return cached.data;
+      return cached;
     }
 
     try {
@@ -146,10 +140,7 @@ export const openTripMapService = {
       const placeDetails = response.data;
       
       // Cache the results
-      placesCache.set(cacheKey, {
-        data: placeDetails,
-        timestamp: Date.now(),
-      });
+      await placesCache.set(cacheKey, placeDetails);
 
       console.log('Place details fetched successfully:', placeDetails.name);
       return placeDetails;
@@ -243,9 +234,6 @@ export const openTripMapService = {
 
   // Get cache stats
   getCacheStats: () => {
-    return {
-      size: placesCache.size,
-      keys: Array.from(placesCache.keys()),
-    };
+    return placesCache.getStats();
   },
 }; 
