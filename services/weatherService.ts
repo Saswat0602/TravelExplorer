@@ -150,34 +150,52 @@ export const weatherService = {
   getCityWeatherWithForecast: async (cityName: string): Promise<any> => {
     const cacheKey = `city_weather_forecast_${cityName}`;
     
+    console.log('🌤️ WeatherService: Starting getCityWeatherWithForecast for city:', cityName);
+    
     // Check cache first
     const cached = weatherCache.get(cacheKey);
     if (cached) {
-      console.log('Using cached city weather forecast for:', cityName);
+      console.log('✅ WeatherService: Using cached city weather forecast for:', cityName);
       return cached;
     }
 
     try {
-      const response = await axios.get(
-        `https://api.weatherapi.com/v1/forecast.json`,
-        {
-          params: {
-            key: getApiKey('WEATHER_API_KEY'),
-            q: cityName,
-            days: 3,
-            aqi: 'yes',
-            alerts: 'yes',
-          },
-        }
-      );
+      const apiKey = getApiKey('WEATHER_API_KEY');
+      console.log('🔑 WeatherService: API Key available:', !!apiKey);
+      
+      const url = `https://api.weatherapi.com/v1/forecast.json`;
+      const params = {
+        key: apiKey,
+        q: cityName,
+        days: 3,
+        aqi: 'yes',
+        alerts: 'yes',
+      };
+      
+      console.log('🌐 WeatherService: Making API request to:', url);
+      console.log('📝 WeatherService: Request params:', { ...params, key: '***' });
+      
+      const response = await axios.get(url, { params });
+      
+      console.log('✅ WeatherService: API response received, status:', response.status);
+      console.log('📊 WeatherService: Response data keys:', Object.keys(response.data || {}));
       
       const weatherData = response.data;
       
       // Cache the results for 30 minutes
       await weatherCache.set(cacheKey, weatherData);
+      console.log('💾 WeatherService: Weather data cached for:', cityName);
       
       return weatherData;
-    } catch (error) {
+    } catch (error: any) {
+      console.error('❌ WeatherService: Error in getCityWeatherWithForecast for city:', cityName);
+      console.error('❌ WeatherService: Error details:', {
+        message: error.message,
+        status: error.response?.status,
+        statusText: error.response?.statusText,
+        data: error.response?.data,
+      });
+      
       const appError = createError(error, 'WeatherService.getCityWeatherWithForecast', ErrorSeverity.MEDIUM);
       throw appError;
     }
@@ -217,6 +235,39 @@ export const weatherService = {
     } catch (error) {
       const appError = createError(error, 'WeatherService.getPlaceWeather', ErrorSeverity.MEDIUM);
       throw appError;
+    }
+  },
+
+  // Direct API call with hardcoded key as fallback
+  getCityWeatherDirect: async (cityName: string): Promise<any> => {
+    console.log('🌤️ WeatherService: Starting direct API call for city:', cityName);
+    
+    try {
+      const url = `https://api.weatherapi.com/v1/forecast.json?key=5f36ffd2267949c1b4654200240604&q=${encodeURIComponent(cityName)}&days=3&aqi=yes&alerts=yes`;
+      
+      console.log('🌐 WeatherService: Making direct API request to:', url.replace('5f36ffd2267949c1b4654200240604', '***'));
+      
+      const response = await fetch(url);
+      
+      console.log('✅ WeatherService: Direct API response status:', response.status);
+      
+      if (!response.ok) {
+        throw new Error(`Direct API failed: ${response.status} ${response.statusText}`);
+      }
+      
+      const weatherData = await response.json();
+      
+      console.log('📊 WeatherService: Direct API response data keys:', Object.keys(weatherData || {}));
+      console.log('📍 WeatherService: Location name from direct API:', weatherData?.location?.name);
+      
+      return weatherData;
+    } catch (error: any) {
+      console.error('❌ WeatherService: Error in direct API call for city:', cityName);
+      console.error('❌ WeatherService: Direct API error details:', {
+        message: error.message,
+        stack: error.stack,
+      });
+      throw error;
     }
   },
 }; 

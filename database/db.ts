@@ -54,7 +54,17 @@ class DatabaseManager {
     const timeSinceLastUsed = Date.now() - this.connection.lastUsed;
     if (timeSinceLastUsed > this.connectionTimeout) {
       console.log('🔄 Reconnecting to database due to timeout...');
-      await this.reconnect();
+      try {
+        await this.reconnect();
+      } catch (error) {
+        console.error('❌ Failed to reconnect, attempting to reinitialize...');
+        await this.initialize('travelexplorer.db');
+      }
+    }
+
+    // Double-check connection after potential reconnection
+    if (!this.connection || !this.connection.db) {
+      throw new Error('Database connection is invalid after reconnection attempt.');
     }
 
     // Update last used timestamp
@@ -65,10 +75,17 @@ class DatabaseManager {
 
   private async reconnect(): Promise<void> {
     try {
-      if (this.connection) {
-        // Close existing connection
-        await this.connection.db.closeAsync();
+      if (this.connection && this.connection.db) {
+        try {
+          // Close existing connection safely
+          await this.connection.db.closeAsync();
+        } catch (closeError) {
+          console.warn('⚠️ Error closing existing connection during reconnect:', closeError);
+        }
       }
+      
+      // Reset connection state
+      this.connection = null;
       
       // Reinitialize connection
       await this.initialize('travelexplorer.db');
@@ -129,13 +146,16 @@ class DatabaseManager {
 
   async close(): Promise<void> {
     try {
-      if (this.connection && this.connection.isConnected) {
+      if (this.connection && this.connection.isConnected && this.connection.db) {
         await this.connection.db.closeAsync();
         this.connection.isConnected = false;
         console.log('✅ Database connection closed');
       }
     } catch (error) {
       console.error('❌ Error closing database connection:', error);
+    } finally {
+      // Always reset connection state
+      this.connection = null;
     }
   }
 

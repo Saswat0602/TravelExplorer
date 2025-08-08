@@ -5,8 +5,8 @@ import * as placeRepo from './Repository/placeRepository';
 import * as searchHistoryRepo from './Repository/searchHistoryRepository';
 import * as tripRepo from './Repository/tripRepository';
 import * as userRepo from './Repository/userRepository';
-import * as wishlistRepo from './Repository/wishlistRepository';
 import * as weatherRepo from './Repository/weatherRepository';
+import * as wishlistRepo from './Repository/wishlistRepository';
 
 export interface DatabaseService {
     init(): Promise<void>;
@@ -72,7 +72,12 @@ class SQLiteDatabaseService implements DatabaseService {
     }
 
     async getUser(): Promise<any> {
-        return await userRepo.getLatestUser();
+        try {
+            return await userRepo.getLatestUser();
+        } catch (error) {
+            console.error('❌ Error getting user:', error);
+            return null;
+        }
     }
 
     async updateUserName(id: number, name: string): Promise<void> {
@@ -152,7 +157,12 @@ class SQLiteDatabaseService implements DatabaseService {
     }
 
     async getRecentSearches(userId: number, limit: number = 10): Promise<string[]> {
-        return await searchHistoryRepo.getRecentSearches(userId, limit);
+        try {
+            return await searchHistoryRepo.getRecentSearches(userId, limit);
+        } catch (error) {
+            console.error('❌ Error loading recent searches:', error);
+            return [];
+        }
     }
 
     async saveAppSettings(userId: number, settings: any): Promise<void> {
