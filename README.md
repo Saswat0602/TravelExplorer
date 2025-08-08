@@ -2,14 +2,15 @@
 
 ## 📋 Table of Contents
 1. [Project Overview](#project-overview)
-2. [Tech Stack & Dependencies](#tech-stack--dependencies)
-3. [Architecture & State Management](#architecture--state-management)
-4. [Color Scheme & Design System](#color-scheme--design-system)
-5. [App Flow & Screen Structure](#app-flow--screen-structure)
-6. [Database Schema](#database-schema)
-7. [API Integration](#api-integration)
-8. [API Configuration](#api-configuration)
-9. [Implementation Plan](#implementation-plan)
+2. [Quick Start](#quick-start)
+3. [API Configuration](#api-configuration)
+4. [Tech Stack & Dependencies](#tech-stack--dependencies)
+5. [Architecture & State Management](#architecture--state-management)
+6. [Color Scheme & Design System](#color-scheme--design-system)
+7. [App Flow & Screen Structure](#app-flow--screen-structure)
+8. [Database Schema](#database-schema)
+9. [API Integration](#api-integration)
+10. [Implementation Plan](#implementation-plan)
 
 ---
 
@@ -26,6 +27,80 @@
 - 🗺️ Interactive maps
 - 👤 Personalized user experience
 - 🌙 Dark/Light mode support
+
+### Recent Improvements:
+- 🔒 **Enhanced Security**: Secure API key management with environment variables
+- 🗄️ **Robust Database**: Connection pooling with retry mechanisms and error recovery
+- 🛡️ **Type Safety**: Full TypeScript support for Redux state management
+- 🧹 **Memory Management**: Proper cleanup of async operations and subscriptions
+
+---
+
+## 🚀 Quick Start
+
+### Prerequisites
+- Node.js (v16 or higher)
+- npm or yarn
+- Expo CLI
+- iOS Simulator or Android Emulator
+
+### Installation
+```bash
+# Clone the repository
+git clone <repository-url>
+cd TravelExplorer
+
+# Install dependencies
+npm install
+
+# Configure API keys (see API Configuration section below)
+cp API_CONFIGURATION.md .env
+# Edit .env with your API keys
+
+# Start the development server
+npm start
+```
+
+### Running the App
+```bash
+# For iOS
+npm run ios
+
+# For Android
+npm run android
+
+# For web
+npm run web
+```
+
+---
+
+## 🔑 API Configuration
+
+**⚠️ Important**: Before running the app, you must configure your API keys.
+
+1. **Copy the configuration template**:
+   ```bash
+   cp API_CONFIGURATION.md .env
+   ```
+
+2. **Get your API keys** (see [API_CONFIGURATION.md](./API_CONFIGURATION.md) for detailed instructions):
+   - GEODB_API_KEY (RapidAPI GeoDB)
+   - WEATHER_API_KEY (WeatherAPI.com)
+   - PERPLEXITY_API_KEY (Perplexity AI)
+   - OPEN_TRIP_API_KEY (OpenTripMap)
+
+3. **Add your keys to the .env file**:
+   ```bash
+   GEODB_API_KEY=your_key_here
+   WEATHER_API_KEY=your_key_here
+   PERPLEXITY_API_KEY=your_key_here
+   OPEN_TRIP_API_KEY=your_key_here
+   ```
+
+4. **Restart the development server** after adding the keys.
+
+For detailed API configuration instructions, see [API_CONFIGURATION.md](./API_CONFIGURATION.md).
 
 ---
 

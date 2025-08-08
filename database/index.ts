@@ -1,4 +1,4 @@
-import { setDatabaseConfig } from './db';
+import { databaseManager } from './db';
 import * as appSettingsRepo from './Repository/appSettingsRepository';
 import * as cityRepo from './Repository/cityRepository';
 import * as placeRepo from './Repository/placeRepository';
@@ -37,18 +37,21 @@ export interface DatabaseService {
 class SQLiteDatabaseService implements DatabaseService {
     async init(): Promise<void> {
         try {
-            await setDatabaseConfig('travelexplorer.db');
+            await databaseManager.initialize('travelexplorer.db');
 
-            // Create all tables using repositories
-            await userRepo.createUserTable();
-            await cityRepo.createCityTable();
-            await placeRepo.createPlaceTable();
-            await wishlistRepo.createWishlistTable();
-            await tripRepo.createTripTable();
-            await tripRepo.createTripPlacesTable();
-            await searchHistoryRepo.createSearchHistoryTable();
-            await appSettingsRepo.createAppSettingsTable();
+            // Create all tables using repositories with retry mechanism
+            await databaseManager.executeWithRetry(async (db) => {
+                await userRepo.createUserTable();
+                await cityRepo.createCityTable();
+                await placeRepo.createPlaceTable();
+                await wishlistRepo.createWishlistTable();
+                await tripRepo.createTripTable();
+                await tripRepo.createTripPlacesTable();
+                await searchHistoryRepo.createSearchHistoryTable();
+                await appSettingsRepo.createAppSettingsTable();
+            });
 
+            console.log('✅ Database initialization completed successfully');
         } catch (error) {
             console.error('❌ Database initialization error:', error);
             throw error;
@@ -153,17 +156,32 @@ class SQLiteDatabaseService implements DatabaseService {
 
     async clearAllData(): Promise<void> {
         try {
-            await userRepo.deleteAllUsers();
-            await cityRepo.deleteAllCities();
-            await placeRepo.deleteAllPlaces();
-            await wishlistRepo.deleteAllWishlistItems();
-            await tripRepo.deleteAllTrips();
-            await searchHistoryRepo.deleteAllSearchHistory();
-            await appSettingsRepo.deleteAllAppSettings();
+            await databaseManager.executeWithRetry(async (db) => {
+                await userRepo.deleteAllUsers();
+                await cityRepo.deleteAllCities();
+                await placeRepo.deleteAllPlaces();
+                await wishlistRepo.deleteAllWishlistItems();
+                await tripRepo.deleteAllTrips();
+                await searchHistoryRepo.deleteAllSearchHistory();
+                await appSettingsRepo.deleteAllAppSettings();
+            });
         } catch (error) {
             console.error('❌ Error clearing database data:', error);
             throw error;
         }
+    }
+
+    async closeConnection(): Promise<void> {
+        try {
+            await databaseManager.close();
+        } catch (error) {
+            console.error('❌ Error closing database connection:', error);
+            throw error;
+        }
+    }
+
+    getConnectionStats(): { isConnected: boolean; errorCount: number; lastUsed: number } | null {
+        return databaseManager.getConnectionStats();
     }
 }
 
