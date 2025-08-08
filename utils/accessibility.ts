@@ -1,7 +1,7 @@
 // Comprehensive accessibility utilities
 
 import { AccessibilityProps } from 'react-native';
-import { AccessibilityConfig, ACCESSIBILITY_ROLES } from '../types/accessibility.types';
+import { ACCESSIBILITY_ROLES, AccessibilityConfig } from '../types/accessibility.types';
 
 // Common accessibility states
 export const ACCESSIBILITY_STATES = {
