@@ -1,53 +1,7 @@
 // Comprehensive accessibility utilities
 
 import { AccessibilityProps } from 'react-native';
-
-export interface AccessibilityConfig {
-  accessible?: boolean;
-  accessibilityLabel?: string;
-  accessibilityHint?: string;
-  accessibilityRole?: AccessibilityProps['accessibilityRole'];
-  accessibilityState?: AccessibilityProps['accessibilityState'];
-  accessibilityValue?: AccessibilityProps['accessibilityValue'];
-  accessibilityActions?: AccessibilityProps['accessibilityActions'];
-  onAccessibilityAction?: AccessibilityProps['onAccessibilityAction'];
-}
-
-// Common accessibility roles
-export const ACCESSIBILITY_ROLES = {
-  BUTTON: 'button',
-  LINK: 'link',
-  HEADER: 'header',
-  IMAGE: 'image',
-  TEXT: 'text',
-  SEARCH: 'search',
-  TAB: 'tab',
-  TABLIST: 'tablist',
-  LIST: 'list',
-  LISTITEM: 'listitem',
-  CHECKBOX: 'checkbox',
-  RADIO: 'radio',
-  SWITCH: 'switch',
-  SLIDER: 'slider',
-  PROGRESSBAR: 'progressbar',
-  SPINBUTTON: 'spinbutton',
-  COMBOBOX: 'combobox',
-  MENU: 'menu',
-  MENUITEM: 'menuitem',
-  TOOLBAR: 'toolbar',
-  TOOLTIP: 'tooltip',
-  ALERT: 'alert',
-  DIALOG: 'dialog',
-  BANNER: 'banner',
-  MAIN: 'main',
-  NAVIGATION: 'navigation',
-  CONTENTINFO: 'contentinfo',
-  COMPLEMENTARY: 'complementary',
-  ARTICLE: 'article',
-  SECTION: 'section',
-  FORM: 'form',
-  SEARCHBOX: 'searchbox',
-} as const;
+import { AccessibilityConfig, ACCESSIBILITY_ROLES } from '../types/accessibility.types';
 
 // Common accessibility states
 export const ACCESSIBILITY_STATES = {
@@ -80,7 +34,6 @@ export class AccessibilityHelper {
     isDisabled: boolean = false
   ): AccessibilityConfig {
     return {
-      accessible: true,
       accessibilityRole: ACCESSIBILITY_ROLES.BUTTON,
       accessibilityLabel: label,
       accessibilityHint: hint,
@@ -101,10 +54,12 @@ export class AccessibilityHelper {
     isDecorative: boolean = false
   ): AccessibilityConfig {
     return {
-      accessible: !isDecorative,
       accessibilityRole: ACCESSIBILITY_ROLES.IMAGE,
       accessibilityLabel: isDecorative ? undefined : label,
       accessibilityHint: hint,
+      accessibilityState: {
+        disabled: isDecorative,
+      },
     };
   }
 
@@ -115,14 +70,13 @@ export class AccessibilityHelper {
     isHeading: boolean = false
   ): AccessibilityConfig {
     return {
-      accessible: true,
       accessibilityRole: isHeading ? ACCESSIBILITY_ROLES.HEADER : ACCESSIBILITY_ROLES.TEXT,
       accessibilityLabel: label,
       accessibilityHint: hint,
     };
   }
 
-  // Create accessibility props for form inputs
+  // Create accessibility props for input fields
   static createInputAccessibility(
     label: string,
     hint?: string,
@@ -130,8 +84,7 @@ export class AccessibilityHelper {
     value?: string
   ): AccessibilityConfig {
     return {
-      accessible: true,
-      accessibilityRole: ACCESSIBILITY_ROLES.TEXT,
+      accessibilityRole: ACCESSIBILITY_ROLES.SEARCH,
       accessibilityLabel: label,
       accessibilityHint: hint,
       accessibilityValue: {
@@ -147,7 +100,6 @@ export class AccessibilityHelper {
     hint?: string
   ): AccessibilityConfig {
     return {
-      accessible: true,
       accessibilityRole: ACCESSIBILITY_ROLES.LIST,
       accessibilityLabel: label,
       accessibilityHint: hint,
@@ -165,14 +117,12 @@ export class AccessibilityHelper {
     hint?: string
   ): AccessibilityConfig {
     return {
-      accessible: true,
-      accessibilityRole: ACCESSIBILITY_ROLES.LISTITEM,
+      accessibilityRole: ACCESSIBILITY_ROLES.TEXT, // Use 'text' instead of 'listitem'
       accessibilityLabel: label,
       accessibilityHint: hint,
       accessibilityValue: {
         min: index + 1,
         max: total,
-        now: index + 1,
       },
     };
   }
@@ -183,8 +133,7 @@ export class AccessibilityHelper {
     hint?: string
   ): AccessibilityConfig {
     return {
-      accessible: true,
-      accessibilityRole: ACCESSIBILITY_ROLES.NAVIGATION,
+      accessibilityRole: ACCESSIBILITY_ROLES.HEADER, // Use 'header' instead of 'navigation'
       accessibilityLabel: label,
       accessibilityHint: hint,
     };
@@ -197,8 +146,7 @@ export class AccessibilityHelper {
     placeholder?: string
   ): AccessibilityConfig {
     return {
-      accessible: true,
-      accessibilityRole: ACCESSIBILITY_ROLES.SEARCHBOX,
+      accessibilityRole: ACCESSIBILITY_ROLES.SEARCH, // Use 'search' instead of 'searchbox'
       accessibilityLabel: label,
       accessibilityHint: hint,
       accessibilityValue: {
@@ -214,7 +162,6 @@ export class AccessibilityHelper {
     hint?: string
   ): AccessibilityConfig {
     return {
-      accessible: true,
       accessibilityRole: ACCESSIBILITY_ROLES.TAB,
       accessibilityLabel: label,
       accessibilityHint: hint,
@@ -231,7 +178,6 @@ export class AccessibilityHelper {
     hint?: string
   ): AccessibilityConfig {
     return {
-      accessible: true,
       accessibilityRole: ACCESSIBILITY_ROLES.SWITCH,
       accessibilityLabel: label,
       accessibilityHint: hint,
@@ -248,7 +194,6 @@ export class AccessibilityHelper {
     hint?: string
   ): AccessibilityConfig {
     return {
-      accessible: true,
       accessibilityRole: ACCESSIBILITY_ROLES.CHECKBOX,
       accessibilityLabel: label,
       accessibilityHint: hint,
@@ -267,8 +212,7 @@ export class AccessibilityHelper {
     hint?: string
   ): AccessibilityConfig {
     return {
-      accessible: true,
-      accessibilityRole: ACCESSIBILITY_ROLES.SLIDER,
+      accessibilityRole: ACCESSIBILITY_ROLES.ADJUSTABLE, // Use 'adjustable' instead of 'slider'
       accessibilityLabel: label,
       accessibilityHint: hint,
       accessibilityValue: {
@@ -287,11 +231,11 @@ export class AccessibilityHelper {
     hint?: string
   ): AccessibilityConfig {
     return {
-      accessible: true,
       accessibilityRole: ACCESSIBILITY_ROLES.PROGRESSBAR,
       accessibilityLabel: label,
       accessibilityHint: hint,
       accessibilityValue: {
+        min: 0,
         max,
         now: value,
       },
@@ -304,7 +248,6 @@ export class AccessibilityHelper {
     hint?: string
   ): AccessibilityConfig {
     return {
-      accessible: true,
       accessibilityRole: ACCESSIBILITY_ROLES.ALERT,
       accessibilityLabel: label,
       accessibilityHint: hint,
@@ -317,34 +260,26 @@ export class AccessibilityHelper {
     hint?: string
   ): AccessibilityConfig {
     return {
-      accessible: true,
-      accessibilityRole: ACCESSIBILITY_ROLES.DIALOG,
+      accessibilityRole: ACCESSIBILITY_ROLES.ALERT, // Use 'alert' instead of 'dialog'
       accessibilityLabel: label,
       accessibilityHint: hint,
     };
   }
 
-  // Generate descriptive labels for common UI elements
+  // Generate accessibility labels
   static generateLabel(element: string, action?: string, context?: string): string {
-    let label = element;
-    
-    if (action) {
-      label = `${action} ${label}`;
-    }
-    
-    if (context) {
-      label = `${label} in ${context}`;
-    }
-    
-    return label;
+    const parts = [element];
+    if (action) parts.unshift(action);
+    if (context) parts.push(context);
+    return parts.join(' ');
   }
 
-  // Generate helpful hints for common actions
+  // Generate accessibility hints
   static generateHint(action: string, element: string): string {
-    return `Double tap to ${action} ${element}`;
+    return `${action} ${element}`;
   }
 
-  // Create comprehensive accessibility config
+  // Generic accessibility config creator
   static createAccessibilityConfig(
     role: keyof typeof ACCESSIBILITY_ROLES,
     label: string,
@@ -356,7 +291,6 @@ export class AccessibilityHelper {
     } = {}
   ): AccessibilityConfig {
     return {
-      accessible: true,
       accessibilityRole: ACCESSIBILITY_ROLES[role],
       accessibilityLabel: label,
       accessibilityHint: options.hint,
@@ -367,7 +301,7 @@ export class AccessibilityHelper {
   }
 }
 
-// Convenience functions
+// Export individual functions for easier use
 export const createButtonAccessibility = (
   label: string,
   hint?: string,

@@ -1,28 +1,36 @@
-// Main types index file - exports all types from the Travel Explorer app
+// Main types index file for the Travel Explorer app
 
-// City types
+// Core types
 export * from './city.types';
-
-// User types
-export * from './user.types';
-
-// Weather types
-export * from './weather.types';
-
-// Place types
 export * from './place.types';
-
-// Trip types
 export * from './trip.types';
-
-// Wishlist types
+export * from './user.types';
+export * from './weather.types';
 export * from './wishlist.types';
-
-// UI types
+export * from './alert.types';
 export * from './ui.types';
+export * from './offline.types';
 
 // Database types
 export * from './database.types';
 
-// Async storage types
-export { AsyncStorage } from './async-storage.d';
+// Redux types
+export * from './redux.types';
+
+// Accessibility types
+export * from './accessibility.types';
+
+// Utility types
+export * from './utility.types';
+
+// AsyncStorage types - fix the export
+export interface AsyncStorage {
+  getItem(key: string): Promise<string | null>;
+  setItem(key: string, value: string): Promise<void>;
+  removeItem(key: string): Promise<void>;
+  clear(): Promise<void>;
+  getAllKeys(): Promise<string[]>;
+  multiGet(keys: string[]): Promise<[string, string | null][]>;
+  multiSet(keyValuePairs: [string, string][]): Promise<void>;
+  multiRemove(keys: string[]): Promise<void>;
+}

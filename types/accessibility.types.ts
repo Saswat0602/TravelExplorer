@@ -17,44 +17,8 @@ export interface AccessibilityConfig {
   accessibilityTraits?: AccessibilityProps['accessibilityTraits'];
 }
 
-export type AccessibilityRole = 
-  | 'none'
-  | 'button'
-  | 'link'
-  | 'header'
-  | 'search'
-  | 'image'
-  | 'keyboardkey'
-  | 'text'
-  | 'adjustable'
-  | 'imagebutton'
-  | 'summary'
-  | 'alert'
-  | 'checkbox'
-  | 'combobox'
-  | 'menu'
-  | 'menubar'
-  | 'menuitem'
-  | 'progressbar'
-  | 'radio'
-  | 'radiogroup'
-  | 'scrollbar'
-  | 'spinbutton'
-  | 'switch'
-  | 'tab'
-  | 'tablist'
-  | 'timer'
-  | 'toolbar'
-  | 'tooltip'
-  | 'grid'
-  | 'pager'
-  | 'scrollview'
-  | 'horizontalscrollview'
-  | 'viewgroup'
-  | 'webview'
-  | 'drawerlayout'
-  | 'slidingdrawer'
-  | 'iconmenu';
+// Use the actual React Native accessibility roles
+export type AccessibilityRole = AccessibilityProps['accessibilityRole'];
 
 export const ACCESSIBILITY_ROLES: Record<string, AccessibilityRole> = {
   BUTTON: 'button',
@@ -78,9 +42,15 @@ export const ACCESSIBILITY_ROLES: Record<string, AccessibilityRole> = {
   SCROLLVIEW: 'scrollview',
   VIEWGROUP: 'viewgroup',
   WEBVIEW: 'webview',
-  SLIDER: 'adjustable', // Use 'adjustable' instead of 'slider'
-  DIALOG: 'alert', // Use 'alert' instead of 'dialog'
-  NAVIGATION: 'header', // Use 'header' instead of 'navigation'
-  LISTITEM: 'text', // Use 'text' instead of 'listitem'
-  SEARCHBOX: 'search', // Use 'search' instead of 'searchbox'
+  ADJUSTABLE: 'adjustable', // Use 'adjustable' instead of 'slider'
+  LIST: 'list',
+  LISTITEM: 'listitem',
+  TABLIST: 'tablist',
+  SPINBUTTON: 'spinbutton',
+  RADIOGROUP: 'radiogroup',
+  SCROLLBAR: 'scrollbar',
+  SUMMARY: 'summary',
+  IMAGEBUTTON: 'imagebutton',
+  KEYBOARDKEY: 'keyboardkey',
+  NONE: 'none',
 };
