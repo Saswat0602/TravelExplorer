@@ -1,7 +1,5 @@
 import axios from 'axios';
-import Constants from 'expo-constants';
-
-const GEODB_API_KEY = Constants.expoConfig?.extra?.GEODB_API_KEY || process.env.GEODB_API_KEY;
+import { getApiKey } from '../utils/config';
 
 export interface City {
   id: string;
@@ -17,13 +15,7 @@ export const cityService = {
   searchCities: async (query: string): Promise<City[]> => {
     const startTime = console.time('City Search API');
     try {
-      // Check if API key is configured
-      if (!GEODB_API_KEY) {
-        throw new Error('GEODB_API_KEY is not configured. Please add your RapidAPI key to the .env file.');
-      }
-
       console.log('Searching cities with query:', query);
-      console.log('API Key configured:', !!GEODB_API_KEY);
 
       const response = await axios.get(
         "https://wft-geo-db.p.rapidapi.com/v1/geo/cities",
@@ -34,7 +26,7 @@ export const cityService = {
             sort: '-population'
           },
           headers: {
-            "X-RapidAPI-Key": GEODB_API_KEY,
+            "X-RapidAPI-Key": getApiKey('GEODB_API_KEY'),
             "X-RapidAPI-Host": "wft-geo-db.p.rapidapi.com",
           },
         }
@@ -81,16 +73,13 @@ export const cityService = {
   getCityDetails: async (cityId: string): Promise<City> => {
     const startTime = console.time('City Details API');
     try {
-      // Check if API key is configured
-      if (!GEODB_API_KEY) {
-        throw new Error('GEODB_API_KEY is not configured. Please add your RapidAPI key to the .env file.');
-      }
+
 
       const response = await axios.get(
         `https://wft-geo-db.p.rapidapi.com/v1/geo/cities/${cityId}`,
         {
           headers: {
-            "X-RapidAPI-Key": GEODB_API_KEY,
+            "X-RapidAPI-Key": getApiKey('GEODB_API_KEY'),
             "X-RapidAPI-Host": "wft-geo-db.p.rapidapi.com",
           },
         }

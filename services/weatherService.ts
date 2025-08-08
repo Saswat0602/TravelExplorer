@@ -1,8 +1,6 @@
 import axios from 'axios';
-import Constants from 'expo-constants';
 import { WeatherData } from '../types';
-
-const WEATHER_API_KEY = Constants.expoConfig?.extra?.WEATHER_API_KEY || process.env.WEATHER_API_KEY;
+import { getApiKey } from '../utils/config';
 
 export const weatherService = {
   getCurrentWeather: async (lat: number, lon: number): Promise<WeatherData> => {
@@ -11,7 +9,7 @@ export const weatherService = {
         `https://api.weatherapi.com/v1/current.json`,
         {
           params: {
-            key: WEATHER_API_KEY,
+            key: getApiKey('WEATHER_API_KEY'),
             q: `${lat},${lon}`,
             aqi: 'yes', // Include air quality data
           },
@@ -30,7 +28,7 @@ export const weatherService = {
         `https://api.weatherapi.com/v1/current.json`,
         {
           params: {
-            key: WEATHER_API_KEY,
+            key: getApiKey('WEATHER_API_KEY'),
             q: cityName,
             aqi: 'yes',
           },
@@ -49,7 +47,7 @@ export const weatherService = {
         `https://api.weatherapi.com/v1/forecast.json`,
         {
           params: {
-            key: WEATHER_API_KEY,
+            key: getApiKey('WEATHER_API_KEY'),
             q: `${lat},${lon}`,
             days: days,
             aqi: 'yes',

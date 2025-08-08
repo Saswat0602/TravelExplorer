@@ -1,7 +1,5 @@
 import axios from 'axios';
-import Constants from 'expo-constants';
-
-const OPEN_TRIP_API_KEY = Constants.expoConfig?.extra?.OPEN_TRIP_API_KEY || process.env.OPEN_TRIP_API_KEY || "5ae2e3f221c38a28845f05b6ee0c01be4df6f0b41c91330736e629b1";
+import { getApiKey } from '../utils/config';
 
 // Cache for places data
 const placesCache = new Map<string, { data: any; timestamp: number }>();
@@ -97,7 +95,7 @@ export const openTripMapService = {
             rate,
             format: 'json',
             limit,
-            apikey: OPEN_TRIP_API_KEY,
+            apikey: getApiKey('OPEN_TRIP_API_KEY'),
           },
         }
       );
@@ -140,7 +138,7 @@ export const openTripMapService = {
         `https://api.opentripmap.com/0.1/en/places/xid/${xid}`,
         {
           params: {
-            apikey: OPEN_TRIP_API_KEY,
+            apikey: getApiKey('OPEN_TRIP_API_KEY'),
           },
         }
       );
@@ -181,7 +179,7 @@ export const openTripMapService = {
             name: cityName,
             country: country,
             format: 'json',
-            apikey: OPEN_TRIP_API_KEY,
+            apikey: getApiKey('OPEN_TRIP_API_KEY'),
           },
         }
       );
@@ -225,7 +223,7 @@ export const openTripMapService = {
             kinds,
             format: 'json',
             limit,
-            apikey: OPEN_TRIP_API_KEY,
+            apikey: getApiKey('OPEN_TRIP_API_KEY'),
           },
         }
       );
