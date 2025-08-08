@@ -3,12 +3,12 @@ import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View
+    RefreshControl,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import { CustomHeader } from '../../components/CustomHeader';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
@@ -24,31 +24,22 @@ export default function HomeScreen() {
   const dispatch = useAppDispatch();
   const theme = useTheme();
 
-  // Add null checks for Redux state
-  let user, currentWeather, isLoading, recentSearches;
+  // Get Redux state with proper error handling
+  const userState = useAppSelector((state: any) => state?.user);
+  const weatherState = useAppSelector((state: any) => state?.weather);
+  const uiState = useAppSelector((state: any) => state?.ui);
 
-  try {
-    const userState = useAppSelector((state: any) => state?.user);
-    const weatherState = useAppSelector((state: any) => state?.weather);
-    const uiState = useAppSelector((state: any) => state?.ui);
-
-    user = userState?.user;
-    currentWeather = weatherState?.currentWeather;
-    isLoading = weatherState?.isLoading || false;
-    recentSearches = uiState?.recentSearches || [];
-  } catch (error) {
-    console.error('Error accessing Redux state in HomeScreen:', error);
-    user = null;
-    currentWeather = null;
-    isLoading = false;
-    recentSearches = [];
-  }
+  // Extract values with null checks
+  const user = userState?.user || null;
+  const currentWeather = weatherState?.currentWeather || null;
+  const isLoading = weatherState?.isLoading || false;
+  const recentSearches = uiState?.recentSearches || [];
 
   useEffect(() => {
     getCurrentLocationWeather();
-  }, []);
+  }, [getCurrentLocationWeather]);
 
-  const getCurrentLocationWeather = async () => {
+  const getCurrentLocationWeather = useCallback(async () => {
     try {
       dispatch(setLoading(true));
 
@@ -80,7 +71,7 @@ export default function HomeScreen() {
         console.error('Error dispatching loading state:', dispatchError);
       }
     }
-  };
+  }, [dispatch]);
 
   const onRefresh = async () => {
     setRefreshing(true);

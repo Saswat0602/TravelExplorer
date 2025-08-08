@@ -1,5 +1,6 @@
 import axios from 'axios';
 import Constants from 'expo-constants';
+import { createError, ErrorSeverity } from '../utils/errorHandler';
 
 const PERPLEXITY_API_KEY = Constants.expoConfig?.extra?.PERPLEXITY_API_KEY || process.env.PERPLEXITY_API_KEY;
 
@@ -248,7 +249,8 @@ export const perplexityService = {
       return true;
     } catch (error: any) {
       console.timeEnd('Perplexity API Test');
-      console.error('API test failed:', error.response?.data || error.message);
+      const appError = createError(error, 'PerplexityService.testApiConnection', ErrorSeverity.LOW);
+      console.error('API test failed:', appError);
       return false;
     }
   },
@@ -326,13 +328,14 @@ Keep it minimal and fast. No citations.`;
         // Clean the parsed data
         cityInfo = cleanCityData(cityInfo);
 
-      } catch (parseError) {
-        console.error('JSON parsing error:', parseError);
-        console.log('Raw content sample:', content.substring(0, 500));
+          } catch (parseError) {
+      const appError = createError(parseError, 'PerplexityService.getCityInfo.parse', ErrorSeverity.MEDIUM);
+      console.error('JSON parsing error:', appError);
+      console.log('Raw content sample:', content.substring(0, 500));
 
-        // Enhanced fallback with comprehensive travel data
-        cityInfo = createFallbackCityData(cityName);
-      }
+      // Enhanced fallback with comprehensive travel data
+      cityInfo = createFallbackCityData(cityName);
+    }
 
       // Ensure all required fields are present and add images
       const enhancedCityInfo = {
@@ -350,7 +353,8 @@ Keep it minimal and fast. No citations.`;
 
     } catch (error: any) {
       console.timeEnd('Perplexity City Info');
-      console.error('Error getting city info from Perplexity:', error);
+      const appError = createError(error, 'PerplexityService.getCityInfo', ErrorSeverity.MEDIUM);
+      console.error('Error getting city info from Perplexity:', appError);
 
       if (error.response) {
         console.error('Response status:', error.response.status);

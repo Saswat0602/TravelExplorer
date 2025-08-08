@@ -21,17 +21,9 @@ export default function RootLayout() {
 function RootLayoutNav() {
   const dispatch = useAppDispatch();
 
-  // Add null checks for state with error handling
-  let authState, userState;
-
-  try {
-    authState = useAppSelector((state: any) => state?.auth);
-    userState = useAppSelector((state: any) => state?.user);
-  } catch (error) {
-    console.error('❌ RootLayoutNav: Error accessing Redux state:', error);
-    authState = null;
-    userState = null;
-  }
+  // Get Redux state with proper error handling
+  const authState = useAppSelector((state: any) => state?.auth);
+  const userState = useAppSelector((state: any) => state?.user);
 
   // Provide default values if state is null
   const { isOnboardingComplete = false, isAuthenticated = false, isLoading = true } = authState || {};
@@ -46,9 +38,9 @@ function RootLayoutNav() {
       setHasInitialized(true);
       initializeApp();
     }
-  }, [hasInitialized]);
+  }, [hasInitialized, initializeApp]);
 
-  const initializeApp = async () => {
+  const initializeApp = useCallback(async () => {
     try {
       dispatch(setLoading(true));
       await databaseService.init();
@@ -69,7 +61,7 @@ function RootLayoutNav() {
     } finally {
       dispatch(setLoading(false));
     }
-  };
+  }, [dispatch]);
 
   // Show loading screen while initializing
   if (isLoading) {

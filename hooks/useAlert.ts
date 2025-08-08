@@ -231,8 +231,6 @@ export function useAlert(): UseAlertReturn {
 }
 
 // Global alert context for app-wide usage
-import React, { createContext, useContext } from 'react';
-
 interface AlertContextType extends UseAlertReturn {}
 
 const AlertContext = createContext<AlertContextType | null>(null);

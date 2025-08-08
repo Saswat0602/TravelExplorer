@@ -1,5 +1,6 @@
 import axios from 'axios';
 import Constants from 'expo-constants';
+import { createError, ErrorSeverity } from '../utils/errorHandler';
 
 const FOURSQUARE_API_KEY = Constants.expoConfig?.extra?.FOURSQUARE_API_KEY || process.env.FOURSQUARE_API_KEY;
 
@@ -55,8 +56,8 @@ export const placesService = {
         price: place.price?.toString() || '',
       }));
     } catch (error) {
-      console.error('Error searching places:', error);
-      throw new Error('Failed to search places');
+      const appError = createError(error, 'PlacesService.searchPlaces', ErrorSeverity.MEDIUM);
+      throw appError;
     }
   },
 
@@ -89,8 +90,8 @@ export const placesService = {
         price: place.price?.toString() || '',
       };
     } catch (error) {
-      console.error('Error getting place details:', error);
-      throw new Error('Failed to get place details');
+      const appError = createError(error, 'PlacesService.getPlaceDetails', ErrorSeverity.MEDIUM);
+      throw appError;
     }
   },
 
@@ -108,7 +109,8 @@ export const placesService = {
       
       return response.data.categories.map((category: any) => category.name);
     } catch (error) {
-      console.error('Error fetching categories:', error);
+      const appError = createError(error, 'PlacesService.getCategories', ErrorSeverity.LOW);
+      console.error('Error fetching categories:', appError);
       // Return default categories if API fails
       return ['restaurants', 'attractions', 'hotels', 'shopping', 'entertainment'];
     }
