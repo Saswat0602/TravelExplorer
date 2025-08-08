@@ -1,4 +1,4 @@
-import { getDB } from '../db';
+import { databaseManager } from '../db';
 
 export interface WeatherData {
   id?: number;
@@ -11,7 +11,7 @@ export interface WeatherData {
 }
 
 export const createWeatherTable = async () => {
-  const db = getDB();
+  const db = await databaseManager.getConnection();
   try {
     await db.execAsync(`
       CREATE TABLE IF NOT EXISTS weather_data (
@@ -32,7 +32,7 @@ export const createWeatherTable = async () => {
 };
 
 export const saveWeatherData = async (weatherData: WeatherData): Promise<void> => {
-  const db = getDB();
+  const db = await databaseManager.getConnection();
   try {
     await db.runAsync(
       `INSERT OR REPLACE INTO weather_data 
@@ -53,7 +53,7 @@ export const saveWeatherData = async (weatherData: WeatherData): Promise<void> =
 };
 
 export const getWeatherData = async (locationKey: string): Promise<WeatherData | null> => {
-  const db = getDB();
+  const db = await databaseManager.getConnection();
   try {
     const now = Date.now();
     const result = await db.getFirstAsync(
@@ -86,7 +86,7 @@ export const getWeatherByCity = async (cityName: string): Promise<WeatherData | 
 };
 
 export const updateWeatherData = async (locationKey: string, weatherData: Partial<WeatherData>): Promise<void> => {
-  const db = getDB();
+  const db = await databaseManager.getConnection();
   try {
     const updates: string[] = [];
     const values: any[] = [];
@@ -126,7 +126,7 @@ export const updateWeatherData = async (locationKey: string, weatherData: Partia
 };
 
 export const deleteExpiredWeatherData = async (): Promise<void> => {
-  const db = getDB();
+  const db = await databaseManager.getConnection();
   try {
     const now = Date.now();
     await db.runAsync('DELETE FROM weather_data WHERE expires_at <= ?', now);
@@ -137,7 +137,7 @@ export const deleteExpiredWeatherData = async (): Promise<void> => {
 };
 
 export const getAllWeatherData = async (): Promise<WeatherData[]> => {
-  const db = getDB();
+  const db = await databaseManager.getConnection();
   try {
     const results = await db.getAllAsync('SELECT * FROM weather_data ORDER BY last_updated DESC');
     return results as WeatherData[];
@@ -148,7 +148,7 @@ export const getAllWeatherData = async (): Promise<WeatherData[]> => {
 };
 
 export const deleteWeatherData = async (locationKey: string): Promise<void> => {
-  const db = getDB();
+  const db = await databaseManager.getConnection();
   try {
     await db.runAsync('DELETE FROM weather_data WHERE location_key = ?', locationKey);
     console.log('✅ Weather data deleted for:', locationKey);
@@ -159,7 +159,7 @@ export const deleteWeatherData = async (locationKey: string): Promise<void> => {
 };
 
 export const deleteAllWeatherData = async (): Promise<void> => {
-  const db = getDB();
+  const db = await databaseManager.getConnection();
   try {
     await db.runAsync('DELETE FROM weather_data');
     console.log('✅ All weather data deleted');

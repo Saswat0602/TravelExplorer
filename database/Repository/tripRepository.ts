@@ -1,7 +1,7 @@
-import { getDB } from '../db';
+import { databaseManager } from '../db';
 
 export const createTripTable = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.execAsync(`
             CREATE TABLE IF NOT EXISTS trips (
@@ -25,7 +25,7 @@ export const createTripTable = async () => {
 };
 
 export const createTripPlacesTable = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.execAsync(`
             CREATE TABLE IF NOT EXISTS trip_places (
@@ -47,7 +47,7 @@ export const createTripPlacesTable = async () => {
 };
 
 export const createTrip = async (trip: any) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const result = await db.runAsync(
             `INSERT INTO trips (user_id, name, description, start_date, end_date, budget, status)
@@ -63,7 +63,7 @@ export const createTrip = async (trip: any) => {
 };
 
 export const getAllTrips = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const trips = await db.getAllAsync('SELECT * FROM trips ORDER BY created_at DESC');
         console.log('✅ All trips fetched:', trips.length);
@@ -75,7 +75,7 @@ export const getAllTrips = async () => {
 };
 
 export const getTripsByUser = async (userId: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const trips = await db.getAllAsync(
             'SELECT * FROM trips WHERE user_id = ? ORDER BY created_at DESC',
@@ -89,7 +89,7 @@ export const getTripsByUser = async (userId: number) => {
 };
 
 export const getTripById = async (tripId: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const trip = await db.getFirstAsync('SELECT * FROM trips WHERE id = ?', tripId);
         return trip;
@@ -100,7 +100,7 @@ export const getTripById = async (tripId: number) => {
 };
 
 export const getTripsByStatus = async (userId: number, status: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const trips = await db.getAllAsync(
             'SELECT * FROM trips WHERE user_id = ? AND status = ? ORDER BY created_at DESC',
@@ -114,7 +114,7 @@ export const getTripsByStatus = async (userId: number, status: string) => {
 };
 
 export const updateTrip = async (trip: any) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync(
             `UPDATE trips SET name = ?, description = ?, start_date = ?, end_date = ?, budget = ?, status = ?, updated_at = CURRENT_TIMESTAMP
@@ -129,7 +129,7 @@ export const updateTrip = async (trip: any) => {
 };
 
 export const deleteTrip = async (tripId: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         // First delete related trip places
         await db.runAsync('DELETE FROM trip_places WHERE trip_id = ?', tripId);
@@ -143,7 +143,7 @@ export const deleteTrip = async (tripId: number) => {
 };
 
 export const addPlaceToTrip = async (tripId: number, placeId: string, dayNumber: number, orderIndex: number, notes?: string, visitDuration?: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync(
             'INSERT INTO trip_places (trip_id, place_id, day_number, order_index, notes, visit_duration) VALUES (?, ?, ?, ?, ?, ?)',
@@ -157,7 +157,7 @@ export const addPlaceToTrip = async (tripId: number, placeId: string, dayNumber:
 };
 
 export const getTripPlaces = async (tripId: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const places = await db.getAllAsync(
             'SELECT * FROM trip_places WHERE trip_id = ? ORDER BY day_number, order_index',
@@ -171,7 +171,7 @@ export const getTripPlaces = async (tripId: number) => {
 };
 
 export const removePlaceFromTrip = async (tripId: number, placeId: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const result = await db.runAsync(
             'DELETE FROM trip_places WHERE trip_id = ? AND place_id = ?',
@@ -185,7 +185,7 @@ export const removePlaceFromTrip = async (tripId: number, placeId: string) => {
 };
 
 export const updateTripPlace = async (tripId: number, placeId: string, dayNumber: number, orderIndex: number, notes?: string, visitDuration?: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync(
             `UPDATE trip_places SET day_number = ?, order_index = ?, notes = ?, visit_duration = ?
@@ -200,7 +200,7 @@ export const updateTripPlace = async (tripId: number, placeId: string, dayNumber
 };
 
 export const deleteAllTrips = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync('DELETE FROM trip_places');
         await db.runAsync('DELETE FROM trips');

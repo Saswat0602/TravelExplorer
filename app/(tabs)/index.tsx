@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { useRouter } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
     RefreshControl,
     ScrollView,
@@ -36,10 +36,6 @@ export default function HomeScreen() {
   const isLoading = weatherState?.isLoading || false;
   const recentSearches = uiState?.recentSearches || [];
 
-  useEffect(() => {
-    getCurrentLocationWeather();
-  }, [getCurrentLocationWeather]);
-
   const getCurrentLocationWeather = useCallback(async () => {
     try {
       dispatch(setLoading(true));
@@ -73,6 +69,10 @@ export default function HomeScreen() {
       }
     }
   }, [dispatch]);
+
+  useEffect(() => {
+    getCurrentLocationWeather();
+  }, [getCurrentLocationWeather]);
 
   const onRefresh = async () => {
     setRefreshing(true);

@@ -1,7 +1,7 @@
-import { getDB } from '../db';
+import { databaseManager } from '../db';
 
 export const createPlaceTable = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.execAsync(`
             CREATE TABLE IF NOT EXISTS places (
@@ -25,7 +25,7 @@ export const createPlaceTable = async () => {
 };
 
 export const insertPlace = async (place: any) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync(
             `INSERT OR REPLACE INTO places (place_id, name, category, address, latitude, longitude, rating, city_id)
@@ -40,7 +40,7 @@ export const insertPlace = async (place: any) => {
 };
 
 export const getAllPlaces = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const places = await db.getAllAsync('SELECT * FROM places ORDER BY created_at DESC');
         console.log('✅ All places fetched:', places.length);
@@ -52,7 +52,7 @@ export const getAllPlaces = async () => {
 };
 
 export const getPlaceById = async (placeId: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const place = await db.getFirstAsync('SELECT * FROM places WHERE place_id = ?', placeId);
         return place;
@@ -63,7 +63,7 @@ export const getPlaceById = async (placeId: string) => {
 };
 
 export const getPlaceByName = async (name: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const place = await db.getFirstAsync('SELECT * FROM places WHERE name = ?', name);
         return place;
@@ -74,7 +74,7 @@ export const getPlaceByName = async (name: string) => {
 };
 
 export const getPlacesByCity = async (cityId: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const places = await db.getAllAsync(
             'SELECT * FROM places WHERE city_id = ? ORDER BY name ASC',
@@ -88,7 +88,7 @@ export const getPlacesByCity = async (cityId: string) => {
 };
 
 export const getPlacesByCategory = async (category: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const places = await db.getAllAsync(
             'SELECT * FROM places WHERE category = ? ORDER BY name ASC',
@@ -102,7 +102,7 @@ export const getPlacesByCategory = async (category: string) => {
 };
 
 export const searchPlaces = async (query: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const places = await db.getAllAsync(
             'SELECT * FROM places WHERE name LIKE ? OR address LIKE ? ORDER BY name ASC',
@@ -117,7 +117,7 @@ export const searchPlaces = async (query: string) => {
 };
 
 export const getPlacesByRating = async (minRating: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const places = await db.getAllAsync(
             'SELECT * FROM places WHERE rating >= ? ORDER BY rating DESC',
@@ -131,7 +131,7 @@ export const getPlacesByRating = async (minRating: number) => {
 };
 
 export const updatePlace = async (placeId: string, placeData: any) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync(
             `UPDATE places SET name = ?, category = ?, address = ?, latitude = ?, longitude = ?, rating = ?, city_id = ?
@@ -146,7 +146,7 @@ export const updatePlace = async (placeId: string, placeData: any) => {
 };
 
 export const deletePlaceById = async (placeId: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const result = await db.runAsync('DELETE FROM places WHERE place_id = ?', placeId);
         console.log(`✅ Place with ID ${placeId} deleted. Rows affected: ${result.changes}`);
@@ -157,7 +157,7 @@ export const deletePlaceById = async (placeId: string) => {
 };
 
 export const deleteAllPlaces = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync('DELETE FROM places');
         console.log('✅ All places deleted');

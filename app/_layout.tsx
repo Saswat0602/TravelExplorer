@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Provider } from 'react-redux';
 import { databaseService } from '../database';
@@ -30,15 +30,7 @@ function RootLayoutNav() {
   const { user } = userState || {};
 
 
-  const [hasInitialized, setHasInitialized] = React.useState(false);
-
-  useEffect(() => {
-    // Initialize once when component mounts
-    if (!hasInitialized) {
-      setHasInitialized(true);
-      initializeApp();
-    }
-  }, [hasInitialized, initializeApp]);
+  const [hasInitialized, setHasInitialized] = useState(false);
 
   const initializeApp = useCallback(async () => {
     try {
@@ -62,6 +54,14 @@ function RootLayoutNav() {
       dispatch(setLoading(false));
     }
   }, [dispatch]);
+
+  useEffect(() => {
+    // Initialize once when component mounts
+    if (!hasInitialized) {
+      setHasInitialized(true);
+      initializeApp();
+    }
+  }, [hasInitialized, initializeApp]);
 
   // Show loading screen while initializing
   if (isLoading) {

@@ -1,7 +1,7 @@
-import { getDB } from '../db';
+import { databaseManager } from '../db';
 
 export const createSearchHistoryTable = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.execAsync(`
             CREATE TABLE IF NOT EXISTS search_history (
@@ -20,7 +20,7 @@ export const createSearchHistoryTable = async () => {
 };
 
 export const saveSearchHistory = async (userId: number, query: string, resultCityId?: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync(
             'INSERT INTO search_history (user_id, query, result_city_id) VALUES (?, ?, ?)',
@@ -34,7 +34,7 @@ export const saveSearchHistory = async (userId: number, query: string, resultCit
 };
 
 export const getSearchHistoryByUser = async (userId: number, limit: number = 20) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const history = await db.getAllAsync(
             'SELECT * FROM search_history WHERE user_id = ? ORDER BY searched_at DESC LIMIT ?',
@@ -49,7 +49,7 @@ export const getSearchHistoryByUser = async (userId: number, limit: number = 20)
 };
 
 export const getSearchHistoryByQuery = async (userId: number, query: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const history = await db.getAllAsync(
             'SELECT * FROM search_history WHERE user_id = ? AND query LIKE ? ORDER BY searched_at DESC',
@@ -63,7 +63,7 @@ export const getSearchHistoryByQuery = async (userId: number, query: string) => 
 };
 
 export const getPopularSearches = async (userId: number, limit: number = 10) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const searches = await db.getAllAsync(
             `SELECT query, COUNT(*) as count 
@@ -82,7 +82,7 @@ export const getPopularSearches = async (userId: number, limit: number = 10) => 
 };
 
 export const getRecentSearches = async (userId: number, limit: number = 10) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const searches = await db.getAllAsync(
             'SELECT DISTINCT query FROM search_history WHERE user_id = ? ORDER BY searched_at DESC LIMIT ?',
@@ -96,7 +96,7 @@ export const getRecentSearches = async (userId: number, limit: number = 10) => {
 };
 
 export const clearUserSearchHistory = async (userId: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const result = await db.runAsync('DELETE FROM search_history WHERE user_id = ?', userId);
         console.log(`✅ User search history cleared. Rows affected: ${result.changes}`);
@@ -107,7 +107,7 @@ export const clearUserSearchHistory = async (userId: number) => {
 };
 
 export const deleteSearchHistoryById = async (historyId: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const result = await db.runAsync('DELETE FROM search_history WHERE id = ?', historyId);
         console.log(`✅ Search history with ID ${historyId} deleted. Rows affected: ${result.changes}`);
@@ -118,7 +118,7 @@ export const deleteSearchHistoryById = async (historyId: number) => {
 };
 
 export const getAllSearchHistory = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const history = await db.getAllAsync('SELECT * FROM search_history ORDER BY searched_at DESC');
         console.log('✅ All search history fetched:', history.length);
@@ -130,7 +130,7 @@ export const getAllSearchHistory = async () => {
 };
 
 export const deleteAllSearchHistory = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync('DELETE FROM search_history');
         console.log('✅ All search history deleted');

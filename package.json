@@ -8,10 +8,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint",
-    "analyze-bundle": "expo export --platform web && npx webpack-bundle-analyzer web-build/static/js/*.js",
-    "build-optimized": "expo export --platform web --minify",
-    "bundle-size": "npx expo-cli bundle --platform ios --dev false"
+    "lint": "expo lint"
   },
   "dependencies": {
     "@expo/vector-icons": "^14.1.0",
@@ -43,6 +40,7 @@
     "react-dom": "19.0.0",
     "react-hook-form": "^7.61.1",
     "react-native": "0.79.5",
+    "react-native-async-storage": "^0.0.1",
     "react-native-blur-background": "^0.1.0",
     "react-native-gesture-handler": "~2.24.0",
     "react-native-linear-gradient": "^2.8.3",
@@ -62,7 +60,8 @@
     "react-native-webview": "13.13.5",
     "react-redux": "^9.2.0",
     "redux-persist": "^6.0.0",
-    "yup": "^1.6.1"
+    "yup": "^1.6.1",
+    "expo-linear-gradient": "~14.1.5"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

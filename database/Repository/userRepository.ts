@@ -1,7 +1,7 @@
-import { getDB } from '../db';
+import { databaseManager } from '../db';
 
 export const createUserTable = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.execAsync(`
             CREATE TABLE IF NOT EXISTS users (
@@ -19,7 +19,7 @@ export const createUserTable = async () => {
 };
 
 export const insertUser = async (name: string, email?: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const result = await db.runAsync(
             `INSERT INTO users (name, email) VALUES (?, ?)`,
@@ -34,7 +34,7 @@ export const insertUser = async (name: string, email?: string) => {
 };
 
 export const getAllUsers = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const allUsers = await db.getAllAsync('SELECT * FROM users ORDER BY created_at DESC');
         console.log('✅ All users fetched:', allUsers.length);
@@ -46,7 +46,7 @@ export const getAllUsers = async () => {
 };
 
 export const getUserById = async (id: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const user = await db.getFirstAsync('SELECT * FROM users WHERE id = ?', id);
         return user;
@@ -57,7 +57,7 @@ export const getUserById = async (id: number) => {
 };
 
 export const getUserByName = async (name: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const user = await db.getFirstAsync('SELECT * FROM users WHERE name = ?', name);
         return user;
@@ -68,7 +68,7 @@ export const getUserByName = async (name: string) => {
 };
 
 export const getLatestUser = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const user = await db.getFirstAsync('SELECT * FROM users ORDER BY created_at DESC LIMIT 1');
         return user;
@@ -79,7 +79,7 @@ export const getLatestUser = async () => {
 };
 
 export const updateUser = async (id: number, name: string, email?: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync(
             `UPDATE users SET name = ?, email = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
@@ -93,7 +93,7 @@ export const updateUser = async (id: number, name: string, email?: string) => {
 };
 
 export const updateUserName = async (id: number, name: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync(
             `UPDATE users SET name = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
@@ -107,7 +107,7 @@ export const updateUserName = async (id: number, name: string) => {
 };
 
 export const deleteUserById = async (userId: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const result = await db.runAsync('DELETE FROM users WHERE id = ?', userId);
         console.log(`✅ User with ID ${userId} deleted. Rows affected: ${result.changes}`);
@@ -118,7 +118,7 @@ export const deleteUserById = async (userId: number) => {
 };
 
 export const deleteAllUsers = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync('DELETE FROM users');
         console.log('✅ All users deleted');
