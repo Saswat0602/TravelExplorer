@@ -55,7 +55,7 @@ const travelTheme = {
 
 export default function CityScreen() {
   const { cityId, cityData } = useLocalSearchParams();
-  const theme = useTheme();
+  useTheme();
   const router = useRouter();
   const dispatch = useAppDispatch();
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -114,7 +114,7 @@ export default function CityScreen() {
         try {
           const weather = await weatherService.getCityWeatherWithForecast(cityName);
           setWeatherData(weather);
-        } catch (serviceError) {
+        } catch {
           // Fallback: Use the direct API method
           try {
             const weather = await weatherService.getCityWeatherDirect(cityName);
@@ -652,7 +652,7 @@ export default function CityScreen() {
         <View style={styles.errorContainer}>
           <Ionicons name="location-outline" size={64} color={travelTheme.textMuted} />
           <Text style={styles.errorTitle}>City not found</Text>
-          <Text style={styles.errorText}>We couldn't find information about this destination.</Text>
+          <Text style={styles.errorText}>We couldn&apos;t find information about this destination.</Text>
         </View>
       </View>
     );

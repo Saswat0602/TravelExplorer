@@ -12,12 +12,11 @@ import {
     View,
 } from 'react-native';
 import { useTheme } from '../hooks/useThemeColor';
+import { WeatherForecastProps } from '../types/weather.types';
 import { BORDER_RADIUS, COMMON_STYLES, SPACING } from '../utils/designSystem';
 import { WeatherForecastSkeleton } from './WeatherForecastSkeleton';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
-
-import { WeatherForecastProps } from '../types/weather.types';
 
 export function WeatherForecast({ 
   weatherData, 

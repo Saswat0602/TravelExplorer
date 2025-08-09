@@ -21,7 +21,7 @@ export function CustomHeader({
   rightComponent,
   showShadow = false,
 }: CustomHeaderProps) {
-  const theme = useThemeColor({}, 'background');
+  useThemeColor({}, 'background');
   const textColor = useThemeColor({}, 'text');
   const cardColor = useThemeColor({}, 'card');
   const { isOnline } = useNetworkState();

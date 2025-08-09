@@ -114,7 +114,7 @@ export function OptimizationExample() {
 
   const createBackup = async () => {
     try {
-      const backup = await backupData();
+      await backupData();
       Alert.alert('Success', 'Backup created successfully!');
       trackEvent('backup_created');
     } catch (error) {

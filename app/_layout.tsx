@@ -27,7 +27,7 @@ function RootLayoutNav() {
 
   // Provide default values if state is null
   const { isOnboardingComplete = false, isAuthenticated = false, isLoading = true } = authState || {};
-  const { user } = userState || {};
+  // const { user } = userState || {}; // Unused for now
 
 
   const [hasInitialized, setHasInitialized] = useState(false);

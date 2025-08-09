@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { CustomHeader } from '../../components/CustomHeader';
 import { databaseService } from '../../database';
@@ -13,16 +13,9 @@ export default function ExploreScreen() {
   
   const { user } = useAppSelector((state: any) => state.user);
   const [recentSearches, setRecentSearches] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [, setLoading] = useState(false);
 
-  // Load recent searches when screen comes into focus
-  useFocusEffect(
-    useCallback(() => {
-      loadRecentSearches();
-    }, [])
-  );
-
-  const loadRecentSearches = async () => {
+  const loadRecentSearches = useCallback(async () => {
     try {
       if (user?.id) {
         setLoading(true);
@@ -34,7 +27,14 @@ export default function ExploreScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user?.id, setLoading, setRecentSearches]);
+
+  // Load recent searches when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      loadRecentSearches();
+    }, [loadRecentSearches])
+  );
 
   const handleRecentSearchPress = (searchQuery: string) => {
     router.push({

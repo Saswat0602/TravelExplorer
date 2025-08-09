@@ -109,7 +109,7 @@ class ErrorBoundaryClass extends Component<Props & { theme: any }, State> {
                 Oops! Something went wrong
               </Text>
               <Text style={[styles.errorMessage, { color: theme.textSecondary }]}>
-                We're sorry, but something unexpected happened. Please try again.
+                We&apos;re sorry, but something unexpected happened. Please try again.
               </Text>
 
               {this.props.showErrorDetails && this.state.error && (
