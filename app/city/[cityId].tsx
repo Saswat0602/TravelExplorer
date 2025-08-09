@@ -22,7 +22,7 @@ import {
 } from 'react-native';
 import { useSelector } from 'react-redux';
 import CityDetailsSkeleton from '../../components/CityDetailsSkeleton';
-import { WeatherForecast } from '../../components/WeatherForecast';
+import { CityWeatherCard } from '../../components/CityWeatherCard';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
 import { useTheme } from '../../hooks/useThemeColor';
 import { openTripMapService } from '../../services/openTripMapService';
@@ -318,32 +318,17 @@ export default function CityScreen() {
   );
 
   const renderWeatherCard = () => {
-    if (!weatherData && !weatherLoading) {
-      return (
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <View style={styles.cardTitleContainer}>
-              <Ionicons name="partly-sunny" size={24} color={travelTheme.accent} />
-              <Text style={styles.cardTitle}>Weather & Best Time</Text>
-            </View>
-          </View>
-          <View style={styles.loadingContainer}>
-            <Text style={styles.loadingText}>Weather data not available</Text>
-            <TouchableOpacity style={styles.retryButton} onPress={loadWeatherData}>
-              <Text style={styles.retryButtonText}>Retry</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      );
-    }
-
+    const cityName = localCityData?.name || currentCity?.name || basicCityInfo?.name;
+    
     return (
-      <WeatherForecast
+      <CityWeatherCard
         weatherData={weatherData}
-        title="Weather & Best Time"
-        showAQI={true}
-        onRefresh={loadWeatherData}
         loading={weatherLoading}
+        cityName={cityName}
+        onPress={() => {
+          // Optional: Navigate to full weather screen
+          console.log('Weather card pressed');
+        }}
       />
     );
   };
