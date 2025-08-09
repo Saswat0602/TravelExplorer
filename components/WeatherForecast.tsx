@@ -569,8 +569,8 @@ const styles = StyleSheet.create({
   currentWeather: {
     width: '100%',
     borderRadius: BORDER_RADIUS.xl,
-    padding: SPACING.md,
-    marginBottom: SPACING.lg,
+    padding: SPACING.sm,
+    marginBottom: SPACING.md,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
@@ -581,10 +581,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.sm,
   },
   currentTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '700',
   },
   timestamp: {
@@ -604,19 +604,19 @@ const styles = StyleSheet.create({
   currentMainContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.sm,
   },
   temperatureSection: {
     flex: 1,
   },
   temperature: {
-    fontSize: 48,
+    fontSize: 40,
     fontWeight: '300',
-    lineHeight: 56,
-    letterSpacing: -2,
+    lineHeight: 44,
+    letterSpacing: -1.5,
   },
   feelsLike: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '500',
     marginTop: -SPACING.xs,
   },
@@ -629,21 +629,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   weatherIcon: {
-    width: 60,
-    height: 60,
+    width: 50,
+    height: 50,
   },
   conditionText: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '600',
     textAlign: 'center',
-    marginTop: SPACING.sm,
+    marginTop: SPACING.xs,
     maxWidth: 120,
   },
   currentDetailsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.sm,
   },
   detailCard: {
     width: '48%',

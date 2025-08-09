@@ -64,7 +64,7 @@ export default function CityScreen() {
   const [isFavorite, setIsFavorite] = useState(false);
   const [localCityData, setLocalCityData] = useState<any>(null);
   const [weatherData, setWeatherData] = useState<any>(null);
-  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [weatherLoading, setWeatherLoading] = useState(true);
 
   const { currentCity, basicCityInfo, loading, error } = useSelector(
     (state: RootState) => state.cityDetails
@@ -99,6 +99,9 @@ export default function CityScreen() {
   useEffect(() => {
     if (localCityData?.name || currentCity?.name || basicCityInfo?.name) {
       loadWeatherData();
+    } else {
+      // If no city data is available, stop loading
+      setWeatherLoading(false);
     }
   }, [localCityData, currentCity, basicCityInfo]);
 
