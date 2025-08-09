@@ -44,6 +44,7 @@ const WeatherIcon = memo(({ uri, size = 50, style }: { uri: string; size?: numbe
     style={[{ width: size, height: size }, style]}
   />
 ));
+WeatherIcon.displayName = 'WeatherIcon';
 
 // Component: Stat Card
 const StatCard = memo(({ 
@@ -80,6 +81,7 @@ const StatCard = memo(({
     </Text>
   </View>
 ));
+StatCard.displayName = 'StatCard';
 
 // Component: AQI Section
 const AQISection = memo(({ airQuality, theme, showAQI }: { 
@@ -121,6 +123,7 @@ const AQISection = memo(({ airQuality, theme, showAQI }: {
     </View>
   );
 });
+AQISection.displayName = 'AQISection';
 
 // Component: Current Weather Card
 const CurrentWeatherCard = memo(({ 
@@ -207,6 +210,7 @@ const CurrentWeatherCard = memo(({
     <AQISection airQuality={current.air_quality} theme={theme} showAQI={showAQI} />
   </View>
 ));
+CurrentWeatherCard.displayName = 'CurrentWeatherCard';
 
 // Component: Forecast Day Row
 const ForecastDayRow = memo(({ 
@@ -259,6 +263,7 @@ const ForecastDayRow = memo(({
     </TouchableOpacity>
   );
 });
+ForecastDayRow.displayName = 'ForecastDayRow';
 
 // Component: Detail Modal
 const DetailModal = memo(({ 
@@ -383,6 +388,7 @@ const DetailModal = memo(({
     </Modal>
   );
 });
+DetailModal.displayName = 'DetailModal';
 
 // Main Component
 export function WeatherForecast({ 
