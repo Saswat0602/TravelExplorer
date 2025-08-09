@@ -1,18 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient as ExpoLinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
-import {
-    Dimensions,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View
-} from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from '../hooks/useThemeColor';
 import { CityWeatherCardProps } from '../types/weather.types';
 import { BORDER_RADIUS, SPACING } from '../utils/designSystem';
+import { CityWeatherSkeleton } from './CityWeatherSkeleton';
+import { WeatherDetailsModal } from './WeatherDetailsModal';
+import { WeatherForecastRow } from './WeatherForecastRow';
+import { WeatherMainCard } from './WeatherMainCard';
 
-const { width } = Dimensions.get('window');
+
 
 export function CityWeatherCard({ 
   weatherData, 
@@ -22,6 +18,8 @@ export function CityWeatherCard({
 }: CityWeatherCardProps) {
   const theme = useTheme();
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [selectedDay, setSelectedDay] = useState<any>(null);
 
   useEffect(() => {
     if (loading) {
@@ -65,7 +63,7 @@ export function CityWeatherCard({
     return 'partly-sunny';
   };
 
-  const getWeatherGradient = (condition: string, temp: number) => {
+  const getWeatherGradient = (condition: string, temp: number): [string, string] => {
     const conditionLower = condition?.toLowerCase() || '';
     
     // Sunny/Clear conditions
@@ -113,86 +111,76 @@ export function CityWeatherCard({
   };
 
   const getDayName = (dateString: string, index: number) => {
-    if (index === 0) return 'Now';
+    if (index === 0) return 'Today';
     if (index === 1) return 'Tomorrow';
     const date = new Date(dateString);
     return date.toLocaleDateString('en', { weekday: 'short' });
   };
 
+  const getFormattedDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  };
+
+  // Generate mock hourly data for selected day
+  const generateHourlyData = (dayData: any) => {
+    const hours = [];
+    const baseTemp = dayData.avgtemp_c || 20;
+    const condition = dayData.condition?.text || 'Clear';
+    
+    for (let i = 0; i < 24; i++) {
+      const hour = i;
+      const time = i === 0 ? '12 AM' : i < 12 ? `${i} AM` : i === 12 ? '12 PM' : `${i - 12} PM`;
+      
+      // Create temperature variation throughout the day
+      let temp = baseTemp;
+      if (i >= 6 && i <= 14) { // Daytime - warmer
+        temp = baseTemp + Math.sin((i - 6) / 8 * Math.PI) * 8;
+      } else { // Night time - cooler
+        temp = baseTemp - 5 + Math.random() * 3;
+      }
+      
+      hours.push({
+        time,
+        hour,
+        temp_c: Math.round(temp),
+        condition: {
+          text: condition,
+          icon: getWeatherIcon(condition)
+        },
+        humidity: Math.round(40 + Math.random() * 40),
+        wind_kph: Math.round(5 + Math.random() * 15),
+        feelslike_c: Math.round(temp + (Math.random() - 0.5) * 4),
+        precip_mm: Math.random() > 0.7 ? Math.round(Math.random() * 2 * 10) / 10 : 0
+      });
+    }
+    return hours;
+  };
+
+  const openDayDetails = (dayData: any, dayName: string) => {
+    setSelectedDay({ ...dayData, dayName, hourlyData: generateHourlyData(dayData) });
+    setShowDetailsModal(true);
+  };
+
   return (
     <View style={styles.container}>
       {/* Main Weather Card */}
-      <ExpoLinearGradient
-        colors={getWeatherGradient(current.condition.text, current.temp_c)}
-        style={styles.weatherCard}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-      >
-        <TouchableOpacity 
-          style={styles.cardContent}
-          onPress={onPress}
-          activeOpacity={0.9}
-        >
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={styles.locationInfo}>
-              <Ionicons name="location" size={16} color="rgba(255,255,255,0.8)" />
-              <Text style={styles.cityName}>{cityName || 'Current Location'}</Text>
-            </View>
-            <TouchableOpacity style={styles.moreButton}>
-              <Ionicons name="ellipsis-horizontal" size={20} color="rgba(255,255,255,0.8)" />
-            </TouchableOpacity>
-          </View>
+      <WeatherMainCard
+        current={current}
+        cityName={cityName}
+        onPress={onPress}
+        getWeatherIcon={getWeatherIcon}
+        getWeatherGradient={getWeatherGradient}
+      />
 
-          {/* Main Weather Info */}
-          <View style={styles.mainWeather}>
-            <View style={styles.tempSection}>
-              <Text style={styles.temperature}>
-                {Math.round(current.temp_c)}°
-              </Text>
-              <Text style={styles.condition}>
-                {current.condition.text}
-              </Text>
-            </View>
-            
-            <View style={styles.iconSection}>
-              <Ionicons 
-                name={getWeatherIcon(current.condition.text)} 
-                size={72} 
-                color="rgba(255,255,255,0.9)" 
-              />
-            </View>
-          </View>
-
-          {/* Weather Details */}
-          <View style={styles.detailsRow}>
-            <View style={styles.detailItem}>
-              <Ionicons name="thermometer" size={16} color="rgba(255,255,255,0.7)" />
-              <Text style={styles.detailLabel}>Feels like</Text>
-              <Text style={styles.detailValue}>{Math.round(current.feelslike_c)}°</Text>
-            </View>
-            <View style={styles.detailItem}>
-              <Ionicons name="water" size={16} color="rgba(255,255,255,0.7)" />
-              <Text style={styles.detailLabel}>Humidity</Text>
-              <Text style={styles.detailValue}>{current.humidity}%</Text>
-            </View>
-            <View style={styles.detailItem}>
-              <Ionicons name="eye" size={16} color="rgba(255,255,255,0.7)" />
-              <Text style={styles.detailLabel}>Visibility</Text>
-              <Text style={styles.detailValue}>{current.vis_km}km</Text>
-            </View>
-          </View>
-        </TouchableOpacity>
-      </ExpoLinearGradient>
-
-      {/* Integrated Forecast */}
+      {/* Forecast Section */}
       {forecastDays.length > 1 && (
         <View style={[styles.forecastCard, { backgroundColor: theme.card }]}>
           <View style={styles.forecastHeader}>
             <Text style={[styles.forecastTitle, { color: theme.text }]}>
               Next 3 Days
             </Text>
-            <TouchableOpacity>
+            <TouchableOpacity onPress={() => openDayDetails(current, 'Today')}>
               <Text style={[styles.seeMoreText, { color: theme.primary }]}>
                 See more
               </Text>
@@ -200,220 +188,38 @@ export function CityWeatherCard({
           </View>
           
           <View style={styles.forecastList}>
-            {forecastDays.slice(1, 4).map((day: any, index: number) => (
-              <View key={day.date} style={styles.forecastRow}>
-                <View style={styles.forecastLeft}>
-                  <Text style={[styles.forecastDayName, { color: theme.text }]}>
-                    {getDayName(day.date, index + 1)}
-                  </Text>
-                  <Text style={[styles.forecastDate, { color: theme.textSecondary }]}>
-                    {new Date(day.date).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
-                  </Text>
-                </View>
-                
-                <View style={styles.forecastCenter}>
-                  <Ionicons 
-                    name={getWeatherIcon(day.day.condition.text)} 
-                    size={20} 
-                    color={theme.primary} 
-                  />
-                  <Text style={[styles.forecastCondition, { color: theme.textSecondary }]}>
-                    {day.day.condition.text.length > 12 
-                      ? day.day.condition.text.substring(0, 12) + '...'
-                      : day.day.condition.text
-                    }
-                  </Text>
-                </View>
-                
-                <View style={styles.forecastRight}>
-                  <View style={styles.tempRange}>
-                    <Text style={[styles.forecastHigh, { color: theme.text }]}>
-                      {Math.round(day.day.maxtemp_c)}°
-                    </Text>
-                    <Text style={[styles.forecastLow, { color: theme.textSecondary }]}>
-                      {Math.round(day.day.mintemp_c)}°
-                    </Text>
-                  </View>
-                  {day.day.daily_chance_of_rain > 0 && (
-                    <View style={styles.rainInfo}>
-                      <Ionicons name="water" size={12} color={theme.primary} />
-                      <Text style={[styles.rainPercent, { color: theme.textSecondary }]}>
-                        {day.day.daily_chance_of_rain}%
-                      </Text>
-                    </View>
-                  )}
-                </View>
-              </View>
+            {forecastDays.slice(0, 3).map((day: any, index: number) => (
+              <WeatherForecastRow
+                key={day.date}
+                day={day.day}
+                dayName={getDayName(day.date, index)}
+                date={getFormattedDate(day.date)}
+                onPress={() => openDayDetails(day.day, getDayName(day.date, index))}
+                getWeatherIcon={getWeatherIcon}
+                getWeatherGradient={getWeatherGradient}
+              />
             ))}
           </View>
         </View>
       )}
+
+      {/* Weather Details Modal */}
+      <WeatherDetailsModal
+        visible={showDetailsModal}
+        onClose={() => setShowDetailsModal(false)}
+        selectedDay={selectedDay}
+        getWeatherIcon={getWeatherIcon}
+        getWeatherGradient={getWeatherGradient}
+      />
     </View>
   );
 }
 
-function CityWeatherSkeleton() {
-  const theme = useTheme();
-  
-  return (
-    <View style={styles.container}>
-      {/* Main Card Skeleton */}
-      <ExpoLinearGradient
-        colors={['#20C997', '#12B886']}
-        style={styles.weatherCard}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-      >
-        <View style={styles.cardContent}>
-          {/* Header Skeleton */}
-          <View style={styles.skeletonHeader}>
-            <View style={[styles.skeletonLocation, { backgroundColor: 'rgba(255,255,255,0.3)' }]} />
-            <View style={[styles.skeletonMore, { backgroundColor: 'rgba(255,255,255,0.3)' }]} />
-          </View>
 
-          {/* Main Weather Skeleton */}
-          <View style={styles.skeletonMainWeather}>
-            <View style={styles.tempSection}>
-              <View style={[styles.skeletonTemp, { backgroundColor: 'rgba(255,255,255,0.3)' }]} />
-              <View style={[styles.skeletonCondition, { backgroundColor: 'rgba(255,255,255,0.2)' }]} />
-            </View>
-            <View style={[styles.skeletonIcon, { backgroundColor: 'rgba(255,255,255,0.3)' }]} />
-          </View>
-
-          {/* Details Skeleton */}
-          <View style={styles.skeletonDetails}>
-            {[1, 2, 3].map((i) => (
-              <View key={i} style={styles.skeletonDetail}>
-                <View style={[styles.skeletonDetailIcon, { backgroundColor: 'rgba(255,255,255,0.4)' }]} />
-                <View style={[styles.skeletonDetailLabel, { backgroundColor: 'rgba(255,255,255,0.3)' }]} />
-                <View style={[styles.skeletonDetailValue, { backgroundColor: 'rgba(255,255,255,0.4)' }]} />
-              </View>
-            ))}
-          </View>
-        </View>
-      </ExpoLinearGradient>
-
-      {/* Forecast Card Skeleton */}
-      <View style={[styles.forecastCard, { backgroundColor: theme.card }]}>
-        <View style={styles.forecastHeader}>
-          <View style={[styles.skeletonTitle, { backgroundColor: theme.textSecondary + '20' }]} />
-          <View style={[styles.skeletonSeeMore, { backgroundColor: theme.textSecondary + '20' }]} />
-        </View>
-        <View style={styles.forecastList}>
-          {[1, 2, 3].map((i) => (
-            <View key={i} style={styles.forecastRow}>
-              <View style={styles.forecastLeft}>
-                <View style={[styles.skeletonDayName, { backgroundColor: theme.textSecondary + '20' }]} />
-                <View style={[styles.skeletonDate, { backgroundColor: theme.textSecondary + '20' }]} />
-              </View>
-              <View style={styles.forecastCenter}>
-                <View style={[styles.skeletonIcon, { backgroundColor: theme.textSecondary + '20' }]} />
-                <View style={[styles.skeletonCondition, { backgroundColor: theme.textSecondary + '20' }]} />
-              </View>
-              <View style={styles.forecastRight}>
-                <View style={styles.tempRange}>
-                  <View style={[styles.skeletonHighTemp, { backgroundColor: theme.textSecondary + '20' }]} />
-                  <View style={[styles.skeletonLowTemp, { backgroundColor: theme.textSecondary + '20' }]} />
-                </View>
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
-    </View>
-  );
-}
 
 const styles = StyleSheet.create({
   container: {
     marginVertical: SPACING.sm,
-  },
-  
-  // Main Weather Card
-  weatherCard: {
-    borderRadius: BORDER_RADIUS.xl,
-    marginBottom: SPACING.sm,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 16,
-    elevation: 8,
-  },
-  cardContent: {
-    padding: SPACING.lg,
-  },
-  
-  // Header
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: SPACING.lg,
-  },
-  locationInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-  },
-  cityName: {
-    color: 'rgba(255,255,255,0.9)',
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  moreButton: {
-    padding: SPACING.xs,
-  },
-  
-  // Main Weather
-  mainWeather: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: SPACING.lg,
-  },
-  tempSection: {
-    flex: 1,
-  },
-  temperature: {
-    color: 'white',
-    fontSize: 64,
-    fontWeight: '100',
-    lineHeight: 72,
-    letterSpacing: -2,
-  },
-  condition: {
-    color: 'rgba(255,255,255,0.8)',
-    fontSize: 18,
-    fontWeight: '500',
-    marginTop: SPACING.xs,
-  },
-  iconSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  
-  // Details Row
-  detailsRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.md,
-  },
-  detailItem: {
-    alignItems: 'center',
-    flex: 1,
-    gap: SPACING.xs,
-  },
-  detailLabel: {
-    color: 'rgba(255,255,255,0.7)',
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  detailValue: {
-    color: 'white',
-    fontSize: 14,
-    fontWeight: '600',
   },
   
   // Forecast Card
@@ -421,11 +227,6 @@ const styles = StyleSheet.create({
     borderRadius: BORDER_RADIUS.lg,
     padding: SPACING.lg,
     marginTop: SPACING.sm,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
   },
   forecastHeader: {
     flexDirection: 'row',
@@ -444,62 +245,6 @@ const styles = StyleSheet.create({
   forecastList: {
     gap: SPACING.md,
   },
-  forecastRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: SPACING.sm,
-  },
-  forecastLeft: {
-    flex: 1,
-  },
-  forecastDayName: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 2,
-  },
-  forecastDate: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  forecastCenter: {
-    flex: 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    paddingHorizontal: SPACING.sm,
-  },
-  forecastCondition: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  forecastRight: {
-    flex: 1,
-    alignItems: 'flex-end',
-  },
-  tempRange: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    marginBottom: 2,
-  },
-  forecastHigh: {
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  forecastLow: {
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  rainInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  rainPercent: {
-    fontSize: 10,
-    fontWeight: '500',
-  },
   
   // Error State
   errorState: {
@@ -515,135 +260,5 @@ const styles = StyleSheet.create({
     marginTop: SPACING.sm,
     fontWeight: '500',
   },
-  
-  // Skeleton styles
-  skeletonContainer: {
-    borderRadius: BORDER_RADIUS.xl,
-    padding: SPACING.lg,
-    marginVertical: SPACING.sm,
-  },
-  skeletonHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: SPACING.lg,
-  },
-  skeletonLocation: {
-    width: 120,
-    height: 16,
-    borderRadius: 8,
-  },
-  skeletonMore: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-  },
-  skeletonMainWeather: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: SPACING.lg,
-  },
-  skeletonTemp: {
-    width: 120,
-    height: 64,
-    borderRadius: 12,
-    marginBottom: SPACING.xs,
-  },
-  skeletonCondition: {
-    width: 100,
-    height: 18,
-    borderRadius: 8,
-  },
-  skeletonIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-  },
-  skeletonDetails: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.md,
-    marginBottom: SPACING.sm,
-  },
-  skeletonDetail: {
-    alignItems: 'center',
-    flex: 1,
-  },
-  skeletonDetailIcon: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    marginBottom: SPACING.xs,
-  },
-  skeletonDetailLabel: {
-    width: 50,
-    height: 12,
-    borderRadius: 6,
-    marginBottom: SPACING.xs,
-  },
-  skeletonDetailValue: {
-    width: 30,
-    height: 14,
-    borderRadius: 7,
-  },
-  skeletonForecast: {
-    flexDirection: 'row',
-    gap: SPACING.xs,
-  },
-  skeletonForecastItem: {
-    width: 80,
-    padding: SPACING.md,
-    borderRadius: BORDER_RADIUS.lg,
-    alignItems: 'center',
-  },
-  skeletonForecastDay: {
-    width: 40,
-    height: 12,
-    borderRadius: 6,
-    marginBottom: SPACING.xs,
-  },
-  skeletonForecastIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    marginVertical: SPACING.sm,
-  },
-  skeletonForecastHigh: {
-    width: 25,
-    height: 16,
-    borderRadius: 8,
-    marginBottom: 2,
-  },
-  skeletonForecastLow: {
-    width: 20,
-    height: 13,
-    borderRadius: 6,
-  },
-  skeletonTitle: {
-    width: 120,
-    height: 18,
-    borderRadius: 4,
-  },
-  skeletonSeeMore: {
-    width: 60,
-    height: 14,
-    borderRadius: 4,
-  },
-  skeletonDayName: {
-    width: 70,
-    height: 16,
-    borderRadius: 4,
-    marginBottom: 2,
-  },
-  skeletonDate: {
-    width: 50,
-    height: 12,
-    borderRadius: 4,
-  },
-  skeletonCondition: {
-    width: 80,
-    height: 12,
-    borderRadius: 4,
-  },
+
 });
