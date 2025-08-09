@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     StyleSheet,
     Text,
@@ -90,9 +90,7 @@ export function ValidatedInput({
       },
     ];
 
-    if (multiline) {
-      baseStyle.push(styles.multilineInput);
-    }
+    // Note: textAlignVertical is handled via the multiline prop on TextInput
 
     return baseStyle;
   };
@@ -189,9 +187,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     paddingVertical: 12,
   },
-  multilineInput: {
-    textAlignVertical: 'top',
-  },
+
   leftIconContainer: {
     position: 'absolute',
     left: 12,

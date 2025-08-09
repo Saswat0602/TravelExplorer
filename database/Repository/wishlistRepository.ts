@@ -123,7 +123,7 @@ export const getWishlistItemById = async (userId: number, itemType: string, item
         const item = await db.getFirstAsync(
             'SELECT * FROM wishlist WHERE user_id = ? AND item_type = ? AND item_id = ?',
             userId, itemType, itemId
-        );
+        ) as any;
         
         if (item) {
             return {

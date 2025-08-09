@@ -3,22 +3,22 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Animated,
-  Dimensions,
-  FlatList,
-  Image,
-  Linking,
-  Modal,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  Share,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Animated,
+    Dimensions,
+    FlatList,
+    Image,
+    Linking,
+    Modal,
+    Platform,
+    RefreshControl,
+    ScrollView,
+    Share,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { useSelector } from 'react-redux';
 import CityDetailsSkeleton from '../../components/CityDetailsSkeleton';
@@ -302,7 +302,7 @@ export default function CityScreen() {
         <View style={styles.highlightsContainer}>
           <Text style={styles.sectionSubtitle}>Top Highlights</Text>
           <View style={styles.highlightsList}>
-            {currentCity.highlights.slice(0, 5).map((highlight, index) => (
+            {currentCity.highlights.slice(0, 5).map((highlight: string, index: number) => (
               <View key={index} style={styles.highlightChip}>
                 <Ionicons name="checkmark-circle" size={16} color={travelTheme.success} />
                 <Text style={styles.highlightText}>{highlight}</Text>
@@ -360,7 +360,7 @@ export default function CityScreen() {
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.attractionsScroll}>
-        {currentCity?.topAttractions?.slice(0, 5).map((attraction, index) => (
+        {currentCity?.topAttractions?.slice(0, 5).map((attraction: any, index: number) => (
           <TouchableOpacity key={index} style={styles.attractionCard}>
             <Image
               source={{ uri: currentCity?.heroImages?.[index % (currentCity?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
@@ -410,7 +410,7 @@ export default function CityScreen() {
         </View>
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.attractionsScroll}>
-          {openTripPlaces?.slice(0, 8).map((place, index) => (
+          {openTripPlaces?.slice(0, 8).map((place: any, index: number) => (
             <TouchableOpacity 
               key={place.xid} 
               style={styles.attractionCard}
@@ -461,7 +461,7 @@ export default function CityScreen() {
       </View>
 
       <View style={styles.cuisineGrid}>
-        {currentCity?.localCuisine?.slice(0, 4).map((dish, index) => (
+        {currentCity?.localCuisine?.slice(0, 4).map((dish: any, index: number) => (
           <View key={index} style={styles.cuisineCard}>
             <Image
               source={{ uri: currentCity?.heroImages?.[index % (currentCity?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
@@ -496,7 +496,7 @@ export default function CityScreen() {
       </View>
 
       <View style={styles.viewpointsGrid}>
-        {currentCity?.scenicViewpoints?.slice(0, 4).map((viewpoint, index) => (
+        {currentCity?.scenicViewpoints?.slice(0, 4).map((viewpoint: any, index: number) => (
           <View key={index} style={styles.viewpointCard}>
             <Image
               source={{ uri: currentCity?.heroImages?.[index % (currentCity?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
@@ -573,7 +573,7 @@ export default function CityScreen() {
       </View>
 
       <View style={styles.tipsContainer}>
-        {currentCity?.travelTips?.planning?.slice(0, 2).map((tip, index) => (
+        {currentCity?.travelTips?.planning?.slice(0, 2).map((tip: string, index: number) => (
           <View key={`planning-${index}`} style={styles.tipItem}>
             <View style={styles.tipIcon}>
               <Ionicons name="calendar" size={16} color={travelTheme.success} />
@@ -581,7 +581,7 @@ export default function CityScreen() {
             <Text style={styles.tipText}>{tip}</Text>
           </View>
         ))}
-        {currentCity?.travelTips?.cultural?.slice(0, 2).map((tip, index) => (
+        {currentCity?.travelTips?.cultural?.slice(0, 2).map((tip: string, index: number) => (
           <View key={`cultural-${index}`} style={styles.tipItem}>
             <View style={styles.tipIcon}>
               <Ionicons name="people" size={16} color={travelTheme.accent} />
@@ -589,7 +589,7 @@ export default function CityScreen() {
             <Text style={styles.tipText}>{tip}</Text>
           </View>
         ))}
-        {currentCity?.travelTips?.safety?.slice(0, 1).map((tip, index) => (
+        {currentCity?.travelTips?.safety?.slice(0, 1).map((tip: string, index: number) => (
           <View key={`safety-${index}`} style={styles.tipItem}>
             <View style={styles.tipIcon}>
               <Ionicons name="shield-checkmark" size={16} color={travelTheme.warning} />
@@ -803,7 +803,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.3)',
     justifyContent: 'center',
     alignItems: 'center',
-    backdropFilter: 'blur(10px)',
   },
   favoriteActive: {
     backgroundColor: 'rgba(255,255,255,0.2)',

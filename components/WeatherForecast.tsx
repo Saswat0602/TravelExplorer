@@ -1,15 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import {
-  Animated,
-  Dimensions,
-  Image,
-  Modal,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    Animated,
+    Dimensions,
+    Image,
+    Modal,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { useTheme } from '../hooks/useThemeColor';
 import { BORDER_RADIUS, COMMON_STYLES, SPACING } from '../utils/designSystem';
@@ -514,8 +514,6 @@ export function WeatherForecast({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: BORDER_RADIUS.xl,
-    padding: SPACING.lg,
     marginVertical: SPACING.sm,
     ...COMMON_STYLES.card,
     shadowColor: '#000',

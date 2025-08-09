@@ -172,6 +172,27 @@ class DatabaseManager {
       lastUsed: this.connection.lastUsed
     };
   }
+
+  async getLastSyncTimestamp(syncType: string): Promise<number> {
+    return this.executeWithRetry(async () => {
+      const db = await this.getConnection();
+      const result = await db.getFirstAsync(
+        'SELECT last_sync FROM sync_timestamps WHERE sync_type = ?',
+        syncType
+      ) as any;
+      return result?.last_sync || 0;
+    });
+  }
+
+  async updateLastSyncTimestamp(syncType: string, timestamp: number): Promise<void> {
+    return this.executeWithRetry(async () => {
+      const db = await this.getConnection();
+      await db.runAsync(
+        'INSERT OR REPLACE INTO sync_timestamps (sync_type, last_sync) VALUES (?, ?)',
+        syncType, timestamp
+      );
+    });
+  }
 }
 
 // Create singleton instance

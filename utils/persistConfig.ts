@@ -29,7 +29,6 @@ export const persistConfig: PersistConfig<RootState> = {
     return Promise.resolve(state);
   },
   serialize: true,
-  deserialize: true,
   debug: __DEV__, // Enable debug mode in development
 };
 
@@ -265,7 +264,7 @@ export class StorageManager {
       await this.clearAllData();
       
       // Restore data
-      const entries = Object.entries(backup.data);
+      const entries = Object.entries(backup.data).map(([key, value]) => [key, String(value)] as [string, string]);
       await AsyncStorage.multiSet(entries);
       
       console.log('🔄 Data restored from backup');
@@ -296,7 +295,6 @@ export const createPersistConfig = (key: string, whitelist?: string[], blacklist
   blacklist,
   timeout: 5000,
   serialize: true,
-  deserialize: true,
   debug: __DEV__,
 });
 

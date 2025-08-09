@@ -23,9 +23,33 @@ export interface City {
     currentWeather?: any;
   };
   highlights?: string[];
-  topAttractions?: string[];
-  localCuisine?: string[];
-  scenicViewpoints?: string[];
+  topAttractions?: Array<{
+    name: string;
+    description: string;
+    category: string;
+    rating: number;
+    estimatedTime: string;
+    entryFee: string;
+    bestTimeToVisit: string;
+    highlights: string[];
+    tips: string[];
+  }>;
+  localCuisine?: Array<{
+    name: string;
+    description: string;
+    price: string;
+    whereToTry: string;
+    mustTry: boolean;
+    type: string;
+  }>;
+  scenicViewpoints?: Array<{
+    name: string;
+    description: string;
+    location: string;
+    bestTimeToVisit: string;
+    howToReach: string;
+    highlights: string[];
+  }>;
   travelTips?: {
     planning?: string[];
     cultural?: string[];

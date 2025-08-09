@@ -234,3 +234,6 @@ export const databaseService = new SQLiteDatabaseService();
 // Export all repositories for direct access
 export { appSettingsRepo, cityRepo, placeRepo, searchHistoryRepo, tripRepo, userRepo, wishlistRepo };
 
+// Export databaseManager for direct access
+    export { databaseManager };
+

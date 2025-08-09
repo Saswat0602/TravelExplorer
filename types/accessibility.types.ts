@@ -13,8 +13,6 @@ export interface AccessibilityConfig {
   accessibilityElementsHidden?: boolean;
   accessibilityIgnoresInvertColors?: boolean;
   accessibilityLiveRegion?: AccessibilityProps['accessibilityLiveRegion'];
-  accessibilityPosition?: AccessibilityProps['accessibilityPosition'];
-  accessibilityTraits?: AccessibilityProps['accessibilityTraits'];
 }
 
 // Use the actual React Native accessibility roles
@@ -38,13 +36,8 @@ export const ACCESSIBILITY_ROLES: Record<string, AccessibilityRole> = {
   TAB: 'tab',
   TIMER: 'timer',
   TOOLBAR: 'toolbar',
-  GRID: 'grid',
-  SCROLLVIEW: 'scrollview',
-  VIEWGROUP: 'viewgroup',
-  WEBVIEW: 'webview',
-  ADJUSTABLE: 'adjustable', // Use 'adjustable' instead of 'slider'
+  ADJUSTABLE: 'adjustable',
   LIST: 'list',
-  LISTITEM: 'listitem',
   TABLIST: 'tablist',
   SPINBUTTON: 'spinbutton',
   RADIOGROUP: 'radiogroup',
