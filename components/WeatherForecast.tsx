@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import {
   Animated,
   Dimensions,
@@ -18,6 +18,373 @@ import { WeatherForecastSkeleton } from './WeatherForecastSkeleton';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
+// Utility functions
+const getAQIColor = (aqiIndex: number) => {
+  if (aqiIndex <= 50) return '#10B981';
+  if (aqiIndex <= 100) return '#F59E0B';
+  if (aqiIndex <= 150) return '#EF4444';
+  if (aqiIndex <= 200) return '#8B5CF6';
+  if (aqiIndex <= 300) return '#6366F1';
+  return '#DC2626';
+};
+
+const getAQILabel = (aqiIndex: number) => {
+  if (aqiIndex <= 50) return 'Good';
+  if (aqiIndex <= 100) return 'Moderate';
+  if (aqiIndex <= 150) return 'Unhealthy for Sensitive';
+  if (aqiIndex <= 200) return 'Unhealthy';
+  if (aqiIndex <= 300) return 'Very Unhealthy';
+  return 'Hazardous';
+};
+
+// Component: Weather Icon
+const WeatherIcon = memo(({ uri, size = 50, style }: { uri: string; size?: number; style?: any }) => (
+  <Image 
+    source={{ uri: `https:${uri}` }}
+    style={[{ width: size, height: size }, style]}
+  />
+));
+
+// Component: Stat Card
+const StatCard = memo(({ 
+  icon, 
+  value, 
+  label, 
+  theme, 
+  size = 'small' 
+}: {
+  icon: string;
+  value: string | number;
+  label: string;
+  theme: any;
+  size?: 'small' | 'large';
+}) => (
+  <View style={[
+    size === 'small' ? styles.detailCard : styles.modalStatCard, 
+    { backgroundColor: theme.card }
+  ]}>
+    <View style={[styles.detailIconContainer, { backgroundColor: theme.primary + '20' }]}>
+      <Ionicons name={icon as any} size={size === 'small' ? 18 : 24} color={theme.primary} />
+    </View>
+    <Text style={[
+      size === 'small' ? styles.detailValue : styles.modalStatValue, 
+      { color: theme.text }
+    ]}>
+      {value}
+    </Text>
+    <Text style={[
+      size === 'small' ? styles.detailLabel : styles.modalStatLabel, 
+      { color: theme.textSecondary }
+    ]}>
+      {label}
+    </Text>
+  </View>
+));
+
+// Component: AQI Section
+const AQISection = memo(({ airQuality, theme, showAQI }: { 
+  airQuality: any; 
+  theme: any; 
+  showAQI: boolean; 
+}) => {
+  if (!showAQI || !airQuality) return null;
+
+  const aqiIndex = airQuality['us-epa-index'];
+  
+  return (
+    <View style={[styles.aqiSection, { backgroundColor: theme.card }]}>
+      <Text style={[styles.aqiTitle, { color: theme.text }]}>Air Quality</Text>
+      <View style={styles.aqiContent}>
+        <View style={styles.aqiMain}>
+          <View style={[styles.aqiCircle, { backgroundColor: getAQIColor(aqiIndex) }]}>
+            <Text style={styles.aqiValue}>{aqiIndex}</Text>
+          </View>
+          <Text style={[styles.aqiLabel, { color: theme.text }]}>
+            {getAQILabel(aqiIndex)}
+          </Text>
+        </View>
+        <View style={styles.aqiDetails}>
+          {[
+            { key: 'PM2.5', value: Math.round(airQuality.pm2_5) },
+            { key: 'PM10', value: Math.round(airQuality.pm10) },
+            { key: 'O₃', value: Math.round(airQuality.o3) }
+          ].map(({ key, value }) => (
+            <View key={key} style={styles.aqiDetailRow}>
+              <Text style={[styles.aqiDetailLabel, { color: theme.textSecondary }]}>{key}</Text>
+              <Text style={[styles.aqiDetailValue, { color: theme.text }]}>
+                {value} μg/m³
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+});
+
+// Component: Current Weather Card
+const CurrentWeatherCard = memo(({ 
+  current, 
+  forecastToday, 
+  theme, 
+  onRefresh, 
+  loading, 
+  showAQI 
+}: {
+  current: any;
+  forecastToday: any;
+  theme: any;
+  onRefresh?: () => void;
+  loading: boolean;
+  showAQI: boolean;
+}) => (
+  <View style={[styles.currentWeather, { backgroundColor: theme.background }]}>
+    {/* Compact Header */}
+    <View style={styles.currentHeader}>
+      <View style={styles.mainWeatherRow}>
+        <View style={styles.temperatureSection}>
+          <Text style={[styles.temperature, { color: theme.text }]}>
+            {Math.round(current.temp_c)}°
+          </Text>
+          <Text style={[styles.condition, { color: theme.textSecondary }]}>
+            {current.condition?.text}
+          </Text>
+        </View>
+        
+        {current.condition?.icon && (
+          <WeatherIcon uri={current.condition.icon} size={44} />
+        )}
+        
+        <View style={styles.tempRange}>
+          <Text style={[styles.highLow, { color: theme.text }]}>
+            {Math.round(forecastToday?.day?.maxtemp_c || current.temp_c)}°
+          </Text>
+          <Text style={[styles.highLow, { color: theme.textSecondary }]}>
+            {Math.round(forecastToday?.day?.mintemp_c || current.temp_c)}°
+          </Text>
+        </View>
+      </View>
+
+      {onRefresh && (
+        <TouchableOpacity 
+          onPress={onRefresh}
+          disabled={loading}
+          style={[styles.refreshButton, { backgroundColor: theme.primary + '15' }]}
+        >
+          <Ionicons name="refresh" size={20} color={theme.primary} />
+        </TouchableOpacity>
+      )}
+    </View>
+
+    {/* Compact Stats Grid */}
+    <View style={styles.compactStatsGrid}>
+      <StatCard 
+        icon="water" 
+        value={`${current.humidity}%`} 
+        label="Humidity" 
+        theme={theme} 
+      />
+      <StatCard 
+        icon="navigate" 
+        value={`${current.wind_kph}`} 
+        label="Wind" 
+        theme={theme} 
+      />
+      <StatCard 
+        icon="eye" 
+        value={`${current.vis_km}`} 
+        label="Visibility" 
+        theme={theme} 
+      />
+      <StatCard 
+        icon="sunny" 
+        value={current.uv} 
+        label="UV" 
+        theme={theme} 
+      />
+    </View>
+
+    <AQISection airQuality={current.air_quality} theme={theme} showAQI={showAQI} />
+  </View>
+));
+
+// Component: Forecast Day Row
+const ForecastDayRow = memo(({ 
+  day, 
+  index, 
+  theme, 
+  onPress 
+}: {
+  day: any;
+  index: number;
+  theme: any;
+  onPress: () => void;
+}) => {
+  const date = new Date(day.date);
+  const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+  const isToday = index === 0;
+
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.7}
+      style={[styles.forecastRow, { backgroundColor: theme.background }]}
+    >
+      <View style={styles.forecastRowLeft}>
+        <Text style={[styles.forecastDayName, { color: theme.text }]}>
+          {isToday ? 'Today' : dayName}
+        </Text>
+      </View>
+
+      <View style={styles.forecastRowCenter}>
+        {day.day.condition?.icon && (
+          <WeatherIcon uri={day.day.condition.icon} size={32} />
+        )}
+        <View style={styles.forecastStats}>
+          <Ionicons name="rainy" size={12} color={theme.primary} />
+          <Text style={[styles.rainChance, { color: theme.textSecondary }]}>
+            {Math.round(day.day.daily_chance_of_rain)}%
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.forecastRowRight}>
+        <Text style={[styles.forecastHighTemp, { color: theme.text }]}>
+          {Math.round(day.day.maxtemp_c)}°
+        </Text>
+        <Text style={[styles.forecastLowTemp, { color: theme.textSecondary }]}>
+          {Math.round(day.day.mintemp_c)}°
+        </Text>
+      </View>
+    </TouchableOpacity>
+  );
+});
+
+// Component: Detail Modal
+const DetailModal = memo(({ 
+  selectedDay, 
+  modalVisible, 
+  scaleValue, 
+  theme, 
+  onClose 
+}: {
+  selectedDay: any;
+  modalVisible: boolean;
+  scaleValue: Animated.Value;
+  theme: any;
+  onClose: () => void;
+}) => {
+  if (!selectedDay) return null;
+
+  const date = new Date(selectedDay.date);
+  const dayName = date.toLocaleDateString('en-US', { weekday: 'long' });
+  const fullDate = date.toLocaleDateString('en-US', { 
+    weekday: 'long', 
+    year: 'numeric', 
+    month: 'long', 
+    day: 'numeric' 
+  });
+
+  const statsData = [
+    { icon: 'rainy', value: `${Math.round(selectedDay.day.daily_chance_of_rain)}%`, label: 'Rain Chance' },
+    { icon: 'water', value: `${selectedDay.day.avghumidity}%`, label: 'Humidity' },
+    { icon: 'navigate', value: Math.round(selectedDay.day.maxwind_kph), label: 'Wind (km/h)' },
+    { icon: 'eye', value: selectedDay.day.avgvis_km, label: 'Visibility (km)' },
+    { icon: 'thermometer', value: Math.round(selectedDay.day.totalprecip_mm), label: 'Precipitation (mm)' },
+    { icon: 'sunny', value: selectedDay.day.uv, label: 'UV Index' },
+  ];
+
+  return (
+    <Modal visible={modalVisible} transparent animationType="none" onRequestClose={onClose}>
+      <View style={styles.modalOverlay}>
+        <TouchableOpacity style={styles.modalBackdrop} activeOpacity={1} onPress={onClose} />
+        
+        <Animated.View style={[
+          styles.modalContent, 
+          { backgroundColor: theme.background, transform: [{ scale: scaleValue }] }
+        ]}>
+          {/* Modal Header */}
+          <View style={styles.modalHeader}>
+            <View>
+              <Text style={[styles.modalTitle, { color: theme.text }]}>
+                {selectedDay.index === 0 ? 'Today' : dayName}
+              </Text>
+              <Text style={[styles.modalSubtitle, { color: theme.textSecondary }]}>
+                {fullDate}
+              </Text>
+            </View>
+            <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+              <Ionicons name="close" size={24} color={theme.textSecondary} />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView showsVerticalScrollIndicator={false}>
+            {/* Weather Main Info */}
+            <View style={styles.modalWeatherMain}>
+              {selectedDay.day.condition?.icon && (
+                <WeatherIcon uri={selectedDay.day.condition.icon} size={80} />
+              )}
+              <View style={styles.modalTemperatureInfo}>
+                <Text style={[styles.modalHighTemp, { color: theme.text }]}>
+                  {Math.round(selectedDay.day.maxtemp_c)}°
+                </Text>
+                <Text style={[styles.modalLowTemp, { color: theme.textSecondary }]}>
+                  Low {Math.round(selectedDay.day.mintemp_c)}°
+                </Text>
+                <Text style={[styles.modalCondition, { color: theme.text }]}>
+                  {selectedDay.day.condition?.text || 'Unknown'}
+                </Text>
+              </View>
+            </View>
+
+            {/* Stats Grid */}
+            <View style={styles.modalStatsGrid}>
+              {statsData.map((stat, index) => (
+                <StatCard 
+                  key={index}
+                  icon={stat.icon} 
+                  value={stat.value} 
+                  label={stat.label} 
+                  theme={theme} 
+                  size="large"
+                />
+              ))}
+            </View>
+
+            {/* Astro Info */}
+            {selectedDay.astro && (
+              <View style={[styles.astroCard, { backgroundColor: theme.card }]}>
+                <Text style={[styles.astroTitle, { color: theme.text }]}>Sunrise & Sunset</Text>
+                <View style={styles.astroInfo}>
+                  <View style={styles.astroItem}>
+                    <Ionicons name="sunny" size={20} color="#F59E0B" />
+                    <View style={styles.astroTextContainer}>
+                      <Text style={[styles.astroLabel, { color: theme.textSecondary }]}>Sunrise</Text>
+                      <Text style={[styles.astroTime, { color: theme.text }]}>
+                        {selectedDay.astro.sunrise}
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.astroItem}>
+                    <Ionicons name="moon" size={20} color="#6366F1" />
+                    <View style={styles.astroTextContainer}>
+                      <Text style={[styles.astroLabel, { color: theme.textSecondary }]}>Sunset</Text>
+                      <Text style={[styles.astroTime, { color: theme.text }]}>
+                        {selectedDay.astro.sunset}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              </View>
+            )}
+          </ScrollView>
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+});
+
+// Main Component
 export function WeatherForecast({ 
   weatherData, 
   title = "Weather Forecast", 
@@ -29,6 +396,26 @@ export function WeatherForecast({
   const [selectedDay, setSelectedDay] = useState<any>(null);
   const [modalVisible, setModalVisible] = useState(false);
   const [scaleValue] = useState(new Animated.Value(0));
+
+  const handleDayPress = useCallback((day: any, index: number) => {
+    setSelectedDay({ ...day, index });
+    setModalVisible(true);
+    Animated.spring(scaleValue, {
+      toValue: 1,
+      useNativeDriver: true,
+    }).start();
+  }, [scaleValue]);
+
+  const closeModal = useCallback(() => {
+    Animated.timing(scaleValue, {
+      toValue: 0,
+      duration: 200,
+      useNativeDriver: true,
+    }).start(() => {
+      setModalVisible(false);
+      setSelectedDay(null);
+    });
+  }, [scaleValue]);
 
   if (loading) {
     return <WeatherForecastSkeleton />;
@@ -55,458 +442,55 @@ export function WeatherForecast({
   const { current, forecast, location } = weatherData;
   const { forecastday } = forecast;
 
-  const getAQIColor = (aqiIndex: number) => {
-    if (aqiIndex <= 50) return '#10B981';
-    if (aqiIndex <= 100) return '#F59E0B';
-    if (aqiIndex <= 150) return '#EF4444';
-    if (aqiIndex <= 200) return '#8B5CF6';
-    if (aqiIndex <= 300) return '#6366F1';
-    return '#DC2626';
-  };
-
-  const getAQILabel = (aqiIndex: number) => {
-    if (aqiIndex <= 50) return 'Good';
-    if (aqiIndex <= 100) return 'Moderate';
-    if (aqiIndex <= 150) return 'Unhealthy for Sensitive';
-    if (aqiIndex <= 200) return 'Unhealthy';
-    if (aqiIndex <= 300) return 'Very Unhealthy';
-    return 'Hazardous';
-  };
-
-  const handleDayPress = (day: any, index: number) => {
-    setSelectedDay({ ...day, index });
-    setModalVisible(true);
-    Animated.spring(scaleValue, {
-      toValue: 1,
-      useNativeDriver: true,
-    }).start();
-  };
-
-  const closeModal = () => {
-    Animated.timing(scaleValue, {
-      toValue: 0,
-      duration: 200,
-      useNativeDriver: true,
-    }).start(() => {
-      setModalVisible(false);
-      setSelectedDay(null);
-    });
-  };
-
-  const renderCurrentWeather = () => {
-    if (!current) return null;
-
-    return (
-      <View style={[styles.currentWeather, { backgroundColor: theme.background }]}>
-        <View style={styles.currentHeader}>
-          <View>
-            <Text style={[styles.currentTitle, { color: theme.text }]}>
-              Current Weather
+  return (
+    <View style={[styles.container, { backgroundColor: theme.card }]}>
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: theme.text }]}>{title}</Text>
+        {location && (
+          <View style={styles.locationContainer}>
+            <Ionicons name="location" size={16} color={theme.primary} />
+            <Text style={[styles.location, { color: theme.textSecondary }]}>
+              {location.name}, {location.country}
             </Text>
-            <Text style={[styles.timestamp, { color: theme.textSecondary }]}>
-              Updated just now
-            </Text>
-          </View>
-          {onRefresh && (
-            <TouchableOpacity 
-              onPress={onRefresh}
-              disabled={loading}
-              style={[styles.refreshButton, { backgroundColor: theme.primary + '15' }]}
-            >
-              <Ionicons 
-                name="refresh" 
-                size={22} 
-                color={theme.primary}
-                style={loading ? styles.rotating : undefined}
-              />
-            </TouchableOpacity>
-          )}
-        </View>
-
-        <View style={styles.currentMainContent}>
-          <View style={styles.temperatureSection}>
-            <Text style={[styles.temperature, { color: theme.text }]}>
-              {Math.round(current.temp_c)}°
-            </Text>
-            <Text style={[styles.feelsLike, { color: theme.textSecondary }]}>
-              Feels like {Math.round(current.feelslike_c)}°C
-            </Text>
-            <Text style={[styles.highLow, { color: theme.textSecondary }]}>
-              H: {Math.round(forecastday[0]?.day?.maxtemp_c || current.temp_c)}° 
-              L: {Math.round(forecastday[0]?.day?.mintemp_c || current.temp_c)}°
-            </Text>
-          </View>
-
-          <View style={styles.conditionSection}>
-            {current.condition?.icon && (
-              <Image 
-                source={{ uri: `https:${current.condition.icon}` }}
-                style={styles.weatherIcon}
-              />
-            )}
-            <Text style={[styles.conditionText, { color: theme.text }]}>
-              {current.condition?.text || 'Unknown'}
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.currentDetailsGrid}>
-          <View style={[styles.detailCard, { backgroundColor: theme.card }]}>
-            <View style={[styles.detailIconContainer, { backgroundColor: theme.primary + '20' }]}>
-              <Ionicons name="water" size={20} color={theme.primary} />
-            </View>
-            <Text style={[styles.detailValue, { color: theme.text }]}>
-              {current.humidity}%
-            </Text>
-            <Text style={[styles.detailLabel, { color: theme.textSecondary }]}>
-              Humidity
-            </Text>
-          </View>
-
-          <View style={[styles.detailCard, { backgroundColor: theme.card }]}>
-            <View style={[styles.detailIconContainer, { backgroundColor: theme.primary + '20' }]}>
-              <Ionicons name="speedometer" size={20} color={theme.primary} />
-            </View>
-            <Text style={[styles.detailValue, { color: theme.text }]}>
-              {current.pressure_mb}
-            </Text>
-            <Text style={[styles.detailLabel, { color: theme.textSecondary }]}>
-              Pressure (mb)
-            </Text>
-          </View>
-
-          <View style={[styles.detailCard, { backgroundColor: theme.card }]}>
-            <View style={[styles.detailIconContainer, { backgroundColor: theme.primary + '20' }]}>
-              <Ionicons name="navigate" size={20} color={theme.primary} />
-            </View>
-            <Text style={[styles.detailValue, { color: theme.text }]}>
-              {current.wind_kph}
-            </Text>
-            <Text style={[styles.detailLabel, { color: theme.textSecondary }]}>
-              Wind (km/h)
-            </Text>
-          </View>
-
-          <View style={[styles.detailCard, { backgroundColor: theme.card }]}>
-            <View style={[styles.detailIconContainer, { backgroundColor: theme.primary + '20' }]}>
-              <Ionicons name="sunny" size={20} color={theme.primary} />
-            </View>
-            <Text style={[styles.detailValue, { color: theme.text }]}>
-              {current.uv}
-            </Text>
-            <Text style={[styles.detailLabel, { color: theme.textSecondary }]}>
-              UV Index
-            </Text>
-          </View>
-        </View>
-
-        {showAQI && current.air_quality && (
-          <View style={[styles.aqiSection, { backgroundColor: theme.card }]}>
-            <Text style={[styles.aqiTitle, { color: theme.text }]}>
-              Air Quality Index
-            </Text>
-            <View style={styles.aqiContent}>
-              <View style={styles.aqiMain}>
-                <View style={[
-                  styles.aqiCircle, 
-                  { backgroundColor: getAQIColor(current.air_quality['us-epa-index']) }
-                ]}>
-                  <Text style={styles.aqiValue}>
-                    {current.air_quality['us-epa-index']}
-                  </Text>
-                </View>
-                <Text style={[styles.aqiLabel, { color: theme.text }]}>
-                  {getAQILabel(current.air_quality['us-epa-index'])}
-                </Text>
-              </View>
-              <View style={styles.aqiDetails}>
-                <View style={styles.aqiDetailRow}>
-                  <Text style={[styles.aqiDetailLabel, { color: theme.textSecondary }]}>PM2.5</Text>
-                  <Text style={[styles.aqiDetailValue, { color: theme.text }]}>
-                    {Math.round(current.air_quality.pm2_5)} μg/m³
-                  </Text>
-                </View>
-                <View style={styles.aqiDetailRow}>
-                  <Text style={[styles.aqiDetailLabel, { color: theme.textSecondary }]}>PM10</Text>
-                  <Text style={[styles.aqiDetailValue, { color: theme.text }]}>
-                    {Math.round(current.air_quality.pm10)} μg/m³
-                  </Text>
-                </View>
-                <View style={styles.aqiDetailRow}>
-                  <Text style={[styles.aqiDetailLabel, { color: theme.textSecondary }]}>O₃</Text>
-                  <Text style={[styles.aqiDetailValue, { color: theme.text }]}>
-                    {Math.round(current.air_quality.o3)} μg/m³
-                  </Text>
-                </View>
-              </View>
-            </View>
           </View>
         )}
       </View>
-    );
-  };
 
-  const renderForecastDay = (day: any, index: number) => {
-    const date = new Date(day.date);
-    const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
-    const monthDay = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    const isToday = index === 0;
-
-    return (
-      <TouchableOpacity
-        key={index}
-        onPress={() => handleDayPress(day, index)}
-        activeOpacity={0.7}
-        style={[styles.forecastDayRow, { backgroundColor: theme.background }]}
-      >
-        <View style={styles.forecastRowLeft}>
-          <Text style={[styles.forecastDayName, { color: theme.text }]}>
-            {isToday ? 'Today' : dayName}
-          </Text>
-          <Text style={[styles.forecastDate, { color: theme.textSecondary }]}>
-            {monthDay}
-          </Text>
-        </View>
-
-        <View style={styles.forecastRowCenter}>
-          {day.day.condition?.icon && (
-            <Image 
-              source={{ uri: `https:${day.day.condition.icon}` }}
-              style={styles.forecastRowIcon}
+      {/* Current Weather - Compact */}
+      <CurrentWeatherCard 
+        current={current}
+        forecastToday={forecastday[0]}
+        theme={theme}
+        onRefresh={onRefresh}
+        loading={loading}
+        showAQI={showAQI}
+      />
+      
+      {/* 3-Day Forecast */}
+      <View style={styles.forecastContainer}>
+        <Text style={[styles.forecastTitle, { color: theme.text }]}>3-Day Forecast</Text>
+        <View style={styles.forecastDays}>
+          {forecastday.map((day: any, index: number) => (
+            <ForecastDayRow
+              key={index}
+              day={day}
+              index={index}
+              theme={theme}
+              onPress={() => handleDayPress(day, index)}
             />
-          )}
-          <Text style={[styles.forecastCondition, { color: theme.textSecondary }]}>
-            {day.day.condition?.text || 'Unknown'}
-          </Text>
-        </View>
-
-        <View style={styles.forecastRowRight}>
-          <Text style={[styles.forecastHighTemp, { color: theme.text }]}>
-            {Math.round(day.day.maxtemp_c)}°
-          </Text>
-          <Text style={[styles.forecastLowTemp, { color: theme.textSecondary }]}>
-            {Math.round(day.day.mintemp_c)}°
-          </Text>
-          <View style={styles.forecastRowStats}>
-            <Ionicons name="rainy" size={12} color={theme.primary} />
-            <Text style={[styles.forecastRowStatText, { color: theme.textSecondary }]}>
-              {Math.round(day.day.daily_chance_of_rain)}%
-            </Text>
-          </View>
-        </View>
-      </TouchableOpacity>
-    );
-  };
-
-  const renderDetailModal = () => {
-    if (!selectedDay) return null;
-
-    const date = new Date(selectedDay.date);
-    const dayName = date.toLocaleDateString('en-US', { weekday: 'long' });
-    const fullDate = date.toLocaleDateString('en-US', { 
-      weekday: 'long', 
-      year: 'numeric', 
-      month: 'long', 
-      day: 'numeric' 
-    });
-
-    return (
-      <Modal
-        visible={modalVisible}
-        transparent
-        animationType="none"
-        onRequestClose={closeModal}
-      >
-        <View style={styles.modalOverlay}>
-          <TouchableOpacity 
-            style={styles.modalBackdrop} 
-            activeOpacity={1}
-            onPress={closeModal}
-          />
-          
-          <Animated.View 
-            style={[
-              styles.modalContent, 
-              { 
-                backgroundColor: theme.background,
-                transform: [{ scale: scaleValue }]
-              }
-            ]}
-          >
-            <View style={styles.modalHeader}>
-              <View>
-                <Text style={[styles.modalTitle, { color: theme.text }]}>
-                  {selectedDay.index === 0 ? 'Today' : dayName}
-                </Text>
-                <Text style={[styles.modalSubtitle, { color: theme.textSecondary }]}>
-                  {fullDate}
-                </Text>
-              </View>
-              <TouchableOpacity onPress={closeModal} style={styles.closeButton}>
-                <Ionicons name="close" size={24} color={theme.textSecondary} />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView showsVerticalScrollIndicator={false}>
-              <View style={styles.modalWeatherMain}>
-                {selectedDay.day.condition?.icon && (
-                  <Image 
-                    source={{ uri: `https:${selectedDay.day.condition.icon}` }}
-                    style={styles.modalWeatherIcon}
-                  />
-                )}
-                <View style={styles.modalTemperatureInfo}>
-                  <Text style={[styles.modalHighTemp, { color: theme.text }]}>
-                    {Math.round(selectedDay.day.maxtemp_c)}°
-                  </Text>
-                  <Text style={[styles.modalLowTemp, { color: theme.textSecondary }]}>
-                    Low {Math.round(selectedDay.day.mintemp_c)}°
-                  </Text>
-                  <Text style={[styles.modalCondition, { color: theme.text }]}>
-                    {selectedDay.day.condition?.text || 'Unknown'}
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.modalStatsGrid}>
-                <View style={[styles.modalStatCard, { backgroundColor: theme.card }]}>
-                  <Ionicons name="rainy" size={24} color={theme.primary} />
-                  <Text style={[styles.modalStatValue, { color: theme.text }]}>
-                    {Math.round(selectedDay.day.daily_chance_of_rain)}%
-                  </Text>
-                  <Text style={[styles.modalStatLabel, { color: theme.textSecondary }]}>
-                    Chance of Rain
-                  </Text>
-                </View>
-
-                <View style={[styles.modalStatCard, { backgroundColor: theme.card }]}>
-                  <Ionicons name="water" size={24} color={theme.primary} />
-                  <Text style={[styles.modalStatValue, { color: theme.text }]}>
-                    {selectedDay.day.avghumidity}%
-                  </Text>
-                  <Text style={[styles.modalStatLabel, { color: theme.textSecondary }]}>
-                    Humidity
-                  </Text>
-                </View>
-
-                <View style={[styles.modalStatCard, { backgroundColor: theme.card }]}>
-                  <Ionicons name="navigate" size={24} color={theme.primary} />
-                  <Text style={[styles.modalStatValue, { color: theme.text }]}>
-                    {Math.round(selectedDay.day.maxwind_kph)}
-                  </Text>
-                  <Text style={[styles.modalStatLabel, { color: theme.textSecondary }]}>
-                    Wind (km/h)
-                  </Text>
-                </View>
-
-                <View style={[styles.modalStatCard, { backgroundColor: theme.card }]}>
-                  <Ionicons name="eye" size={24} color={theme.primary} />
-                  <Text style={[styles.modalStatValue, { color: theme.text }]}>
-                    {selectedDay.day.avgvis_km}
-                  </Text>
-                  <Text style={[styles.modalStatLabel, { color: theme.textSecondary }]}>
-                    Visibility (km)
-                  </Text>
-                </View>
-
-                <View style={[styles.modalStatCard, { backgroundColor: theme.card }]}>
-                  <Ionicons name="thermometer" size={24} color={theme.primary} />
-                  <Text style={[styles.modalStatValue, { color: theme.text }]}>
-                    {Math.round(selectedDay.day.totalprecip_mm)}
-                  </Text>
-                  <Text style={[styles.modalStatLabel, { color: theme.textSecondary }]}>
-                    Precipitation (mm)
-                  </Text>
-                </View>
-
-                <View style={[styles.modalStatCard, { backgroundColor: theme.card }]}>
-                  <Ionicons name="sunny" size={24} color={theme.primary} />
-                  <Text style={[styles.modalStatValue, { color: theme.text }]}>
-                    {selectedDay.day.uv}
-                  </Text>
-                  <Text style={[styles.modalStatLabel, { color: theme.textSecondary }]}>
-                    UV Index
-                  </Text>
-                </View>
-              </View>
-
-              {selectedDay.astro && (
-                <View style={[styles.astroCard, { backgroundColor: theme.card }]}>
-                  <Text style={[styles.astroTitle, { color: theme.text }]}>
-                    Sunrise & Sunset
-                  </Text>
-                  <View style={styles.astroInfo}>
-                    <View style={styles.astroItem}>
-                      <Ionicons name="sunny" size={20} color="#F59E0B" />
-                      <View style={styles.astroTextContainer}>
-                        <Text style={[styles.astroLabel, { color: theme.textSecondary }]}>
-                          Sunrise
-                        </Text>
-                        <Text style={[styles.astroTime, { color: theme.text }]}>
-                          {selectedDay.astro.sunrise}
-                        </Text>
-                      </View>
-                    </View>
-                    <View style={styles.astroItem}>
-                      <Ionicons name="moon" size={20} color="#6366F1" />
-                      <View style={styles.astroTextContainer}>
-                        <Text style={[styles.astroLabel, { color: theme.textSecondary }]}>
-                          Sunset
-                        </Text>
-                        <Text style={[styles.astroTime, { color: theme.text }]}>
-                          {selectedDay.astro.sunset}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-                </View>
-              )}
-            </ScrollView>
-          </Animated.View>
-        </View>
-      </Modal>
-    );
-  };
-
-  return (
-    <View style={[styles.container, { backgroundColor: theme.card }]}>
-      <View style={styles.header}>
-        <View>
-          <Text style={[styles.title, { color: theme.text }]}>
-            {title}
-          </Text>
-          {location && (
-            <View style={styles.locationContainer}>
-              <Ionicons name="location" size={18} color={theme.primary} />
-              <Text style={[styles.location, { color: theme.textSecondary }]}>
-                {location.name}, {location.country}
-              </Text>
-            </View>
-          )}
+          ))}
         </View>
       </View>
 
-      <View style={styles.content}>
-        {renderCurrentWeather()}
-        
-        <View style={styles.forecastContainer}>
-          <View style={styles.forecastHeader}>
-            <Text style={[styles.forecastTitle, { color: theme.text }]}>
-              3-Day Forecast
-            </Text>
-            <Text style={[styles.forecastSubtitle, { color: theme.textSecondary }]}>
-              Tap any day for detailed information
-            </Text>
-          </View>
-          <View style={styles.forecastDays}>
-            {forecastday.map((day: any, index: number) => 
-              renderForecastDay(day, index)
-            )}
-          </View>
-        </View>
-      </View>
-
-      {renderDetailModal()}
+      {/* Detail Modal */}
+      <DetailModal 
+        selectedDay={selectedDay}
+        modalVisible={modalVisible}
+        scaleValue={scaleValue}
+        theme={theme}
+        onClose={closeModal}
+      />
     </View>
   );
 }
@@ -522,10 +506,10 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   header: {
-    marginBottom: SPACING.lg,
+    marginBottom: SPACING.md,
   },
   title: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: '700',
     letterSpacing: -0.5,
   },
@@ -535,14 +519,12 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xs,
   },
   location: {
-    fontSize: 16,
+    fontSize: 14,
     marginLeft: SPACING.xs,
     fontWeight: '500',
   },
 
-  content: {
-    width: '100%',
-  },
+  // Empty State
   emptyState: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -557,19 +539,20 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.lg,
   },
   noDataText: {
-    fontSize: 20,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '600',
     textAlign: 'center',
     marginBottom: SPACING.xs,
   },
   noDataSubtext: {
-    fontSize: 16,
+    fontSize: 14,
     textAlign: 'center',
   },
+
+  // Current Weather - Compact Design
   currentWeather: {
-    width: '100%',
-    borderRadius: BORDER_RADIUS.xl,
-    padding: SPACING.sm,
+    borderRadius: BORDER_RADIUS.lg,
+    padding: SPACING.md,
     marginBottom: SPACING.md,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -580,104 +563,85 @@ const styles = StyleSheet.create({
   currentHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: SPACING.sm,
-  },
-  currentTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  timestamp: {
-    fontSize: 12,
-    marginTop: SPACING.xs,
-  },
-  refreshButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
     alignItems: 'center',
-    justifyContent: 'center',
+    marginBottom: SPACING.md,
   },
-  rotating: {
-    transform: [{ rotate: '360deg' }],
-  },
-  currentMainContent: {
+  mainWeatherRow: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: SPACING.sm,
+    justifyContent: 'space-between',
   },
   temperatureSection: {
     flex: 1,
   },
   temperature: {
-    fontSize: 40,
+    fontSize: 32,
     fontWeight: '300',
-    lineHeight: 44,
-    letterSpacing: -1.5,
+    lineHeight: 36,
+    letterSpacing: -1,
   },
-  feelsLike: {
+  condition: {
     fontSize: 14,
     fontWeight: '500',
-    marginTop: -SPACING.xs,
+    marginTop: SPACING.xs,
+  },
+  tempRange: {
+    alignItems: 'flex-end',
   },
   highLow: {
-    fontSize: 14,
-    marginTop: SPACING.xs,
+    fontSize: 16,
+    fontWeight: '600',
   },
-  conditionSection: {
+  refreshButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  weatherIcon: {
-    width: 50,
-    height: 50,
-  },
-  conditionText: {
-    fontSize: 14,
-    fontWeight: '600',
-    textAlign: 'center',
-    marginTop: SPACING.xs,
-    maxWidth: 120,
-  },
-  currentDetailsGrid: {
+
+  // Compact Stats Grid
+  compactStatsGrid: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     justifyContent: 'space-between',
-    marginBottom: SPACING.sm,
   },
   detailCard: {
-    width: '48%',
-    padding: SPACING.md,
-    borderRadius: BORDER_RADIUS.lg,
+    width: '23%',
+    padding: SPACING.xs,
+    borderRadius: BORDER_RADIUS.md,
     alignItems: 'center',
-    marginBottom: SPACING.sm,
+    backgroundColor: 'rgba(255,255,255,0.05)',
   },
   detailIconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: SPACING.sm,
-  },
-  detailValue: {
-    fontSize: 20,
-    fontWeight: '700',
     marginBottom: SPACING.xs,
   },
+  detailValue: {
+    fontSize: 14,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
   detailLabel: {
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: '500',
     textAlign: 'center',
   },
+
+  // AQI Section - Compact
   aqiSection: {
-    borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.lg,
+    borderRadius: BORDER_RADIUS.md,
+    padding: SPACING.md,
+    marginTop: SPACING.md,
   },
   aqiTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: SPACING.md,
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: SPACING.sm,
   },
   aqiContent: {
     flexDirection: 'row',
@@ -685,15 +649,15 @@ const styles = StyleSheet.create({
   },
   aqiMain: {
     alignItems: 'center',
-    marginRight: SPACING.lg,
+    marginRight: SPACING.md,
   },
   aqiCircle: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.xs,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
@@ -702,11 +666,11 @@ const styles = StyleSheet.create({
   },
   aqiValue: {
     color: 'white',
-    fontSize: 18,
+    fontSize: 14,
     fontWeight: '700',
   },
   aqiLabel: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
     textAlign: 'center',
   },
@@ -717,38 +681,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: SPACING.sm,
+    marginBottom: SPACING.xs,
   },
   aqiDetailLabel: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '500',
   },
   aqiDetailValue: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
   },
+
+  // Forecast Section
   forecastContainer: {
     width: '100%',
   },
-  forecastHeader: {
-    marginBottom: SPACING.lg,
-  },
   forecastTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '700',
-  },
-  forecastSubtitle: {
-    fontSize: 14,
-    marginTop: SPACING.xs,
+    marginBottom: SPACING.md,
   },
   forecastDays: {
-    gap: SPACING.sm,
+    gap: SPACING.xs,
   },
-  forecastDayRow: {
+  forecastRow: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: SPACING.md,
-    borderRadius: BORDER_RADIUS.lg,
+    borderRadius: BORDER_RADIUS.md,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
@@ -756,124 +716,41 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   forecastRowLeft: {
-    width: 60,
-    alignItems: 'flex-start',
+    width: 50,
   },
   forecastRowCenter: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: SPACING.md,
+    justifyContent: 'center',
+    gap: SPACING.sm,
   },
-  forecastRowIcon: {
-    width: 40,
-    height: 40,
-    marginRight: SPACING.sm,
+  forecastStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   forecastRowRight: {
     alignItems: 'flex-end',
-    minWidth: 80,
-  },
-  forecastRowStats: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: SPACING.xs,
-  },
-  forecastRowStatText: {
-    fontSize: 10,
-    fontWeight: '500',
-    marginLeft: 2,
-  },
-  forecastDayCard: {
-    width: 200,
-    borderRadius: BORDER_RADIUS.xl,
-    padding: SPACING.lg,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  forecastCardHeader: {
-    marginBottom: SPACING.md,
+    width: 50,
   },
   forecastDayName: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  forecastDate: {
     fontSize: 14,
-    marginTop: SPACING.xs,
-  },
-  forecastMainInfo: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: SPACING.md,
-  },
-  forecastWeatherIcon: {
-    marginRight: SPACING.md,
-  },
-  forecastIcon: {
-    width: 60,
-    height: 60,
-  },
-  forecastTemps: {
-    flex: 1,
-    alignItems: 'flex-end',
+    fontWeight: '600',
   },
   forecastHighTemp: {
-    fontSize: 24,
+    fontSize: 16,
     fontWeight: '700',
-    marginBottom: SPACING.xs,
-  },
-  tempRange: {
-    width: 80,
-    marginBottom: SPACING.xs,
-  },
-  tempBar: {
-    height: 4,
-    borderRadius: 2,
-    overflow: 'hidden',
-  },
-  tempBarFill: {
-    height: '100%',
-    width: '70%',
-    borderRadius: 2,
   },
   forecastLowTemp: {
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  forecastCondition: {
     fontSize: 14,
     fontWeight: '500',
-    marginBottom: SPACING.md,
-    textAlign: 'center',
   },
-  forecastQuickStats: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginBottom: SPACING.md,
+  rainChance: {
+    fontSize: 10,
+    fontWeight: '500',
   },
-  quickStat: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-  },
-  quickStatText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  tapHint: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs,
-    borderRadius: BORDER_RADIUS.md,
-    alignItems: 'center',
-  },
-  tapHintText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
+
   // Modal Styles
   modalOverlay: {
     flex: 1,
@@ -909,12 +786,12 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255, 255, 255, 0.1)',
   },
   modalTitle: {
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '700',
     marginBottom: SPACING.xs,
   },
   modalSubtitle: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '500',
   },
   closeButton: {
@@ -928,27 +805,23 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: SPACING.xl,
   },
-  modalWeatherIcon: {
-    width: 100,
-    height: 100,
-    marginBottom: SPACING.md,
-  },
   modalTemperatureInfo: {
     alignItems: 'center',
+    marginTop: SPACING.md,
   },
   modalHighTemp: {
-    fontSize: 48,
+    fontSize: 42,
     fontWeight: '300',
     letterSpacing: -1,
     marginBottom: SPACING.xs,
   },
   modalLowTemp: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '500',
     marginBottom: SPACING.sm,
   },
   modalCondition: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '600',
     textAlign: 'center',
   },
@@ -971,7 +844,7 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   modalStatValue: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '700',
     marginVertical: SPACING.sm,
   },
@@ -990,7 +863,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   astroTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '700',
     marginBottom: SPACING.md,
     textAlign: 'center',
@@ -1015,35 +888,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.xs,
   },
   astroTime: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '700',
-  },
-  // Skeleton Styles
-  skeletonText: {
-    height: 12,
-    borderRadius: 6,
-    marginVertical: 2,
-  },
-  skeletonTemperature: {
-    height: 56,
-    width: 120,
-    borderRadius: 8,
-    marginBottom: SPACING.xs,
-  },
-  skeletonWeatherIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-  },
-  skeletonDetailIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    marginBottom: SPACING.sm,
-  },
-  skeletonRefreshButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
   },
 });
