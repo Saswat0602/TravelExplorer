@@ -9,7 +9,6 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
-import { useTheme } from '../hooks/useThemeColor';
 import { BORDER_RADIUS, SPACING } from '../utils/designSystem';
 
 interface WeatherDetailsModalProps {
@@ -27,8 +26,6 @@ export function WeatherDetailsModal({
   getWeatherIcon,
   getWeatherGradient,
 }: WeatherDetailsModalProps) {
-  const theme = useTheme();
-
   if (!selectedDay) return null;
 
   return (
