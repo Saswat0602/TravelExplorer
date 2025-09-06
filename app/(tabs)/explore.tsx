@@ -12,7 +12,7 @@ export default function ExploreScreen() {
   const theme = useTheme();
   
   const { user } = useAppSelector((state: any) => state.user);
-  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const [recentSearches, setRecentSearches] = useState<Array<{id: number, query: string, cityId?: string}>>([]);
   const [loading, setLoading] = useState(false);
 
   // Load recent searches when screen comes into focus
@@ -26,45 +26,90 @@ export default function ExploreScreen() {
     try {
       if (user?.id) {
         setLoading(true);
-        const recent = await databaseService.getRecentSearches(user.id, 5);
-        setRecentSearches(recent);
+        const recent = await databaseService.getSearchHistory(user.id);
+        // Get unique recent searches with their city IDs
+        const uniqueSearches = recent
+          .filter((item: any, index: number, self: any[]) => 
+            index === self.findIndex((t: any) => t.query === item.query)
+          )
+          .slice(0, 5) // Limit to 5 for explore page
+          .map((item: any) => ({
+            id: item.id,
+            query: item.query,
+            cityId: item.result_city_id
+          }));
+        setRecentSearches(uniqueSearches);
       }
     } catch (error) {
       console.error('Error loading recent searches:', error);
+      // Fallback to empty array if database fails
+      setRecentSearches([]);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleRecentSearchPress = (searchQuery: string) => {
-    router.push({
-      pathname: '/search' as any,
-      params: { initialQuery: searchQuery }
-    });
+  const handleRecentSearchPress = (recentSearch: {id: number, query: string, cityId?: string}) => {
+    if (recentSearch.cityId) {
+      // Navigate directly to city details if we have the city ID
+      router.push(`/city/${recentSearch.cityId}` as any);
+    } else {
+      // Fallback to search if no city ID available
+      router.push({
+        pathname: '/search' as any,
+        params: { initialQuery: recentSearch.query }
+      });
+    }
+  };
+
+  const handleDeleteRecentSearch = async (searchId: number) => {
+    try {
+      await databaseService.deleteSearchHistoryById(searchId);
+      await loadRecentSearches(); // Reload the list
+    } catch (error) {
+      console.error('Error deleting recent search:', error);
+      // Remove from local state if database fails
+      setRecentSearches(prev => prev.filter(item => item.id !== searchId));
+    }
   };
 
   const handleClearRecentSearches = async () => {
     try {
       if (user?.id) {
         await databaseService.clearSearchHistory(user.id);
-        setRecentSearches([]);
-        // Reload recent searches after clearing
-        await loadRecentSearches();
       }
     } catch (error) {
       console.error('Error clearing search history:', error);
+      // Continue to clear local state even if database fails
+    } finally {
+      setRecentSearches([]);
     }
   };
 
-  const renderRecentSearchItem = ({ item }: { item: string }) => (
-    <TouchableOpacity
-      style={[styles.recentSearchItem, { backgroundColor: theme.card }]}
-      onPress={() => handleRecentSearchPress(item)}
-    >
-      <Ionicons name="time-outline" size={16} color={theme.textSecondary} />
-      <Text style={[styles.recentSearchText, { color: theme.text }]}>{item}</Text>
-      <Ionicons name="arrow-up" size={16} color={theme.textSecondary} />
-    </TouchableOpacity>
+  const renderRecentSearchItem = ({ item }: { item: {id: number, query: string, cityId?: string} }) => (
+    <View style={[styles.recentSearchItem, { backgroundColor: theme.card }]}>
+      <TouchableOpacity
+        style={styles.recentSearchContent}
+        onPress={() => handleRecentSearchPress(item)}
+        activeOpacity={0.7}
+      >
+        <Ionicons name="time-outline" size={16} color={theme.textSecondary} />
+        <Text style={[styles.recentSearchText, { color: theme.text }]}>{item.query}</Text>
+        {item.cityId && (
+          <View style={styles.cityIndicator}>
+            <Ionicons name="location" size={12} color={theme.primary} />
+          </View>
+        )}
+      </TouchableOpacity>
+      <TouchableOpacity
+        onPress={() => handleDeleteRecentSearch(item.id)}
+        style={styles.deleteButton}
+        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        activeOpacity={0.6}
+      >
+        <Ionicons name="close-circle" size={20} color="#ff6b6b" />
+      </TouchableOpacity>
+    </View>
   );
 
   const renderRecentSearches = () => {

@@ -1,11 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { 
+  ActivityIndicator, 
+  Dimensions, 
+  FlatList, 
+  Image, 
+  StyleSheet, 
+  Text, 
+  TouchableOpacity, 
+  View 
+} from 'react-native';
 import { CustomHeader } from '../../components/CustomHeader';
 import { databaseService } from '../../database';
 import { useAppSelector } from '../../hooks/useAppSelector';
 import { useTheme } from '../../hooks/useThemeColor';
+
+const { width } = Dimensions.get('window');
 
 export default function WishlistScreen() {
   const theme = useTheme();
@@ -71,32 +83,72 @@ export default function WishlistScreen() {
         style={[styles.wishlistItem, { backgroundColor: theme.card }]}
         onPress={() => handleItemPress(item)}
       >
-        <View style={styles.itemInfo}>
-          <Text style={[styles.itemName, { color: theme.text }]}>{item.name}</Text>
-          <Text style={[styles.itemType, { color: theme.textSecondary }]}>
-            {isCity ? 'City' : 'Place'}
-          </Text>
-          {isCity && cityData && (
-            <View style={styles.cityDetails}>
-              <Text style={[styles.cityCountry, { color: theme.textSecondary }]}>
-                {cityData.country}
-              </Text>
-              {cityData.population && (
-                <Text style={[styles.cityPopulation, { color: theme.textSecondary }]}>
-                  Population: {cityData.population.toLocaleString()}
-                </Text>
-              )}
+        {/* City Image */}
+        {isCity && cityData && (
+          <View style={styles.cityImageContainer}>
+            <Image
+              source={{
+                uri: cityData.heroImages?.[0] || 
+                     cityData.imageUrls?.[0] || 
+                     'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80'
+              }}
+              style={styles.cityImage}
+              resizeMode="cover"
+            />
+            <LinearGradient
+              colors={['transparent', 'rgba(0,0,0,0.3)']}
+              style={styles.imageGradient}
+            />
+            <View style={styles.favoriteBadge}>
+              <Ionicons name="heart" size={16} color="#FF6B6B" />
             </View>
-          )}
-        </View>
-        <View style={styles.itemActions}>
-          <TouchableOpacity 
-            onPress={() => handleRemoveFromWishlist(item)}
-            style={styles.removeButton}
-          >
-            <Ionicons name="close-circle" size={20} color={theme.error} />
-          </TouchableOpacity>
-          <Ionicons name="heart" size={20} color={theme.primary} />
+          </View>
+        )}
+        
+        <View style={styles.itemContent}>
+          <View style={styles.itemInfo}>
+            <Text style={[styles.itemName, { color: theme.text }]} numberOfLines={1}>
+              {item.name}
+            </Text>
+            <Text style={[styles.itemType, { color: theme.textSecondary }]}>
+              {isCity ? 'City' : 'Place'}
+            </Text>
+            {isCity && cityData && (
+              <View style={styles.cityDetails}>
+                <View style={styles.cityDetailRow}>
+                  <Ionicons name="location" size={14} color={theme.textSecondary} />
+                  <Text style={[styles.cityCountry, { color: theme.textSecondary }]}>
+                    {cityData.country}
+                  </Text>
+                </View>
+                {cityData.population && (
+                  <View style={styles.cityDetailRow}>
+                    <Ionicons name="people" size={14} color={theme.textSecondary} />
+                    <Text style={[styles.cityPopulation, { color: theme.textSecondary }]}>
+                      {(cityData.population / 1000000).toFixed(1)}M people
+                    </Text>
+                  </View>
+                )}
+                {cityData.weatherInfo?.bestWeatherMonths && (
+                  <View style={styles.cityDetailRow}>
+                    <Ionicons name="sunny" size={14} color={theme.textSecondary} />
+                    <Text style={[styles.bestTime, { color: theme.textSecondary }]}>
+                      Best time: {cityData.weatherInfo.bestWeatherMonths[0]}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
+          </View>
+          
+          <View style={styles.itemActions}>
+            <TouchableOpacity 
+              onPress={() => handleRemoveFromWishlist(item)}
+              style={styles.removeButton}
+            >
+              <Ionicons name="close-circle" size={20} color={theme.error} />
+            </TouchableOpacity>
+          </View>
         </View>
       </TouchableOpacity>
     );

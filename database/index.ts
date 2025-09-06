@@ -17,9 +17,10 @@ export interface DatabaseService {
     getCities(): Promise<any[]>;
     savePlace(place: any): Promise<void>;
     getPlaces(): Promise<any[]>;
-    addToWishlist(userId: number, itemType: string, itemId: string, name: string): Promise<void>;
+    addToWishlist(userId: number, itemType: string, itemId: string, name: string, itemData?: any): Promise<void>;
     getWishlist(userId: number): Promise<any[]>;
     removeFromWishlist(userId: number, itemType: string, itemId: string): Promise<void>;
+    checkWishlistItem(userId: number, itemType: string, itemId: string): Promise<boolean>;
     createTrip(trip: any): Promise<number>;
     getTrips(userId: number): Promise<any[]>;
     updateTrip(trip: any): Promise<void>;
@@ -30,6 +31,7 @@ export interface DatabaseService {
     getSearchHistory(userId: number): Promise<any[]>;
     getRecentSearches(userId: number, limit?: number): Promise<string[]>;
     clearSearchHistory(userId: number): Promise<void>;
+    deleteSearchHistoryById(historyId: number): Promise<void>;
     saveAppSettings(userId: number, settings: any): Promise<void>;
     getAppSettings(userId: number): Promise<any>;
     // Weather data methods
@@ -120,6 +122,10 @@ class SQLiteDatabaseService implements DatabaseService {
         return await wishlistRepo.removeFromWishlist(userId, itemType, itemId);
     }
 
+    async checkWishlistItem(userId: number, itemType: string, itemId: string): Promise<boolean> {
+        return await wishlistRepo.checkWishlistItem(userId, itemType, itemId);
+    }
+
     async createTrip(trip: any): Promise<number> {
         return await tripRepo.createTrip(trip);
     }
@@ -154,6 +160,10 @@ class SQLiteDatabaseService implements DatabaseService {
 
     async clearSearchHistory(userId: number): Promise<void> {
         return await searchHistoryRepo.clearUserSearchHistory(userId);
+    }
+
+    async deleteSearchHistoryById(historyId: number): Promise<void> {
+        return await searchHistoryRepo.deleteSearchHistoryById(historyId);
     }
 
     async getRecentSearches(userId: number, limit: number = 10): Promise<string[]> {

@@ -23,6 +23,7 @@ import {
 import { useSelector } from 'react-redux';
 import CityDetailsSkeleton from '../../components/CityDetailsSkeleton';
 import { WeatherForecast } from '../../components/WeatherForecast';
+import { databaseService } from '../../database';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
 import { useTheme } from '../../hooks/useThemeColor';
 import { openTripMapService } from '../../services/openTripMapService';
@@ -65,6 +66,7 @@ export default function CityScreen() {
   const [localCityData, setLocalCityData] = useState<any>(null);
   const [weatherData, setWeatherData] = useState<any>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
+  const [favoriteLoading, setFavoriteLoading] = useState(false);
 
   const { currentCity, basicCityInfo, loading, error } = useSelector(
     (state: RootState) => state.cityDetails
@@ -72,6 +74,7 @@ export default function CityScreen() {
   const { openTripPlaces, isLoading: placesLoading } = useSelector(
     (state: RootState) => state.places
   );
+  const { user } = useSelector((state: RootState) => state.user);
 
   useEffect(() => {
     // Handle city data from wishlist navigation
@@ -88,12 +91,13 @@ export default function CityScreen() {
       dispatch(fetchCityDetails(cityId as string));
       loadOpenTripPlaces();
       loadWeatherData();
+      checkFavoriteStatus();
     }
 
     return () => {
       dispatch(clearCityDetails());
     };
-  }, [cityId, cityData, dispatch]);
+  }, [cityId, cityData, dispatch, user?.id]);
 
   // Reload weather data when city data changes
   useEffect(() => {
@@ -143,9 +147,17 @@ export default function CityScreen() {
       const latitude = currentCity?.locationDetails?.coordinates?.split(',')[0] || 28.6139;
       const longitude = currentCity?.locationDetails?.coordinates?.split(',')[1] || 77.2090;
       
+      // Validate coordinates before making API call
+      const lat = parseFloat(latitude.toString());
+      const lon = parseFloat(longitude.toString());
+      
+      if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+        throw new Error('Invalid coordinates provided');
+      }
+      
       const places = await openTripMapService.getPlacesByRadius(
-        parseFloat(latitude.toString()),
-        parseFloat(longitude.toString()),
+        lat,
+        lon,
         5000, // 5km radius
         15 // limit to 15 places
       );
@@ -156,6 +168,58 @@ export default function CityScreen() {
       dispatch(setPlacesError(error.message || 'Failed to load places'));
     } finally {
       dispatch(setPlacesLoading(false));
+    }
+  };
+
+  const checkFavoriteStatus = async () => {
+    if (!user?.id || !cityId) return;
+    
+    try {
+      const isInWishlist = await databaseService.checkWishlistItem(user.id, 'city', cityId as string);
+      setIsFavorite(isInWishlist);
+    } catch (error) {
+      console.error('Error checking favorite status:', error);
+    }
+  };
+
+  const toggleFavorite = async () => {
+    if (!user?.id || !cityId) {
+      console.log('User not logged in or city ID missing');
+      return;
+    }
+
+    try {
+      setFavoriteLoading(true);
+      
+      const cityName = localCityData?.name || currentCity?.name || basicCityInfo?.name;
+      const cityData = localCityData || currentCity || basicCityInfo;
+      
+      if (!cityName) {
+        console.error('City name not available');
+        return;
+      }
+
+      if (isFavorite) {
+        // Remove from wishlist
+        await databaseService.removeFromWishlist(user.id, 'city', cityId as string);
+        setIsFavorite(false);
+        console.log('City removed from wishlist');
+      } else {
+        // Add to wishlist
+        await databaseService.addToWishlist(
+          user.id, 
+          'city', 
+          cityId as string, 
+          cityName, 
+          cityData
+        );
+        setIsFavorite(true);
+        console.log('City added to wishlist');
+      }
+    } catch (error) {
+      console.error('Error toggling favorite:', error);
+    } finally {
+      setFavoriteLoading(false);
     }
   };
 
@@ -234,7 +298,8 @@ export default function CityScreen() {
         <View style={styles.heroActions}>
           <TouchableOpacity
             style={[styles.heroButton, isFavorite && styles.favoriteActive]}
-            onPress={() => setIsFavorite(!isFavorite)}
+            onPress={toggleFavorite}
+            disabled={favoriteLoading}
           >
             <Ionicons
               name={isFavorite ? "heart" : "heart-outline"}

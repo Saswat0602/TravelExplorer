@@ -6,10 +6,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: 'travel-explorer',
   version: '1.0.0',
   orientation: 'portrait',
-  icon: './assets/icon.png',
+  icon: './assets/images/LOGO.jpg',
   userInterfaceStyle: 'automatic',
   splash: {
-    image: './assets/splash-icon.png',
+    image: './assets/images/LOGO.jpg',
     resizeMode: 'contain',
     backgroundColor: '#ffffff'
   },
@@ -22,13 +22,13 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     adaptiveIcon: {
-      foregroundImage: './assets/adaptive-icon.png',
+      foregroundImage: './assets/images/LOGO.jpg',
       backgroundColor: '#ffffff'
     },
     package: 'com.travelexplorer.app'
   },
   web: {
-    favicon: './assets/favicon.png'
+    favicon: './assets/images/LOGO.jpg'
   },
   extra: {
     GEODB_API_KEY: process.env.GEODB_API_KEY,
