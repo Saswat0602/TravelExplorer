@@ -1,16 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
-import { 
-  ActivityIndicator, 
-  Dimensions, 
-  FlatList, 
-  Image, 
-  StyleSheet, 
-  Text, 
-  TouchableOpacity, 
-  View 
+import { useCallback, useState } from 'react';
+import {
+    Dimensions,
+    FlatList,
+    Image,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View
 } from 'react-native';
 import { CustomHeader } from '../../components/CustomHeader';
 import { databaseService } from '../../database';
@@ -191,38 +190,81 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   wishlistItem: {
+    marginBottom: 16,
+    borderRadius: 16,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  cityImageContainer: {
+    height: 200,
+    position: 'relative',
+  },
+  cityImage: {
+    width: '100%',
+    height: '100%',
+  },
+  imageGradient: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    height: 60,
+  },
+  favoriteBadge: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+    borderRadius: 20,
+    padding: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  itemContent: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
-    marginBottom: 8,
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
   },
   itemInfo: {
     flex: 1,
   },
   itemName: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontSize: 18,
+    fontWeight: '700',
     marginBottom: 4,
   },
   itemType: {
     fontSize: 14,
-    marginBottom: 4,
+    marginBottom: 8,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   cityDetails: {
-    marginTop: 4,
+    gap: 4,
+  },
+  cityDetailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   cityCountry: {
-    fontSize: 12,
-    marginBottom: 2,
+    fontSize: 13,
+    fontWeight: '500',
   },
   cityPopulation: {
-    fontSize: 12,
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  bestTime: {
+    fontSize: 13,
+    fontWeight: '500',
   },
   itemActions: {
     flexDirection: 'row',
@@ -230,7 +272,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   removeButton: {
-    padding: 4,
+    padding: 8,
+    backgroundColor: 'rgba(244, 67, 54, 0.1)',
+    borderRadius: 20,
   },
   emptyState: {
     flex: 1,
@@ -239,14 +283,15 @@ const styles = StyleSheet.create({
     paddingVertical: 60,
   },
   emptyStateText: {
-    fontSize: 18,
-    fontWeight: '600',
+    fontSize: 20,
+    fontWeight: '700',
     marginTop: 16,
     marginBottom: 8,
   },
   emptyStateSubtext: {
-    fontSize: 14,
+    fontSize: 16,
     textAlign: 'center',
     paddingHorizontal: 32,
+    lineHeight: 22,
   },
 }); 

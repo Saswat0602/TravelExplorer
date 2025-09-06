@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { CustomHeader } from '../../components/CustomHeader';
 import { databaseService } from '../../database';
@@ -113,23 +113,35 @@ export default function ExploreScreen() {
   );
 
   const renderRecentSearches = () => {
-    if (recentSearches.length === 0) return null;
-    
     return (
       <View style={styles.recentSearchesSection}>
         <View style={styles.recentSearchesHeader}>
           <Text style={[styles.sectionTitle, { color: theme.text }]}>Recent Searches</Text>
-          <TouchableOpacity onPress={handleClearRecentSearches}>
-            <Text style={[styles.clearButton, { color: theme.primary }]}>Clear All</Text>
-          </TouchableOpacity>
+          {recentSearches.length > 0 && (
+            <TouchableOpacity onPress={handleClearRecentSearches}>
+              <Text style={[styles.clearButton, { color: theme.primary }]}>Clear All</Text>
+            </TouchableOpacity>
+          )}
         </View>
-        <FlatList
-          data={recentSearches}
-          renderItem={renderRecentSearchItem}
-          keyExtractor={(item) => item}
-          showsVerticalScrollIndicator={false}
-          scrollEnabled={false}
-        />
+        {recentSearches.length === 0 ? (
+          <View style={[styles.emptyRecentContainer, { backgroundColor: theme.card }]}>
+            <Ionicons name="time-outline" size={32} color={theme.textSecondary} />
+            <Text style={[styles.emptyRecentText, { color: theme.textSecondary }]}>
+              No recent searches yet
+            </Text>
+            <Text style={[styles.emptyRecentSubtext, { color: theme.textSecondary }]}>
+              Search for cities to see them here
+            </Text>
+          </View>
+        ) : (
+          <FlatList
+            data={recentSearches}
+            renderItem={renderRecentSearchItem}
+            keyExtractor={(item) => item.id.toString()}
+            showsVerticalScrollIndicator={false}
+            scrollEnabled={false}
+          />
+        )}
       </View>
     );
   };
@@ -209,14 +221,58 @@ const styles = StyleSheet.create({
   recentSearchItem: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingVertical: 12,
     paddingHorizontal: 15,
     borderRadius: 10,
     marginBottom: 8,
+    shadowColor: '#000',
+    shadowOffset: {
+      width: 0,
+      height: 1,
+    },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  recentSearchContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    paddingRight: 8,
   },
   recentSearchText: {
     flex: 1,
     marginLeft: 10,
     fontSize: 16,
+  },
+  deleteButton: {
+    padding: 8,
+    marginLeft: 8,
+    borderRadius: 15,
+    backgroundColor: 'rgba(255, 107, 107, 0.1)',
+  },
+  cityIndicator: {
+    marginLeft: 8,
+    padding: 2,
+    borderRadius: 10,
+    backgroundColor: 'rgba(46, 134, 171, 0.1)',
+  },
+  emptyRecentContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 40,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+  },
+  emptyRecentText: {
+    fontSize: 16,
+    fontWeight: '500',
+    marginTop: 12,
+    marginBottom: 4,
+  },
+  emptyRecentSubtext: {
+    fontSize: 14,
+    textAlign: 'center',
   },
 });
