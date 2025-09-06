@@ -1,4 +1,4 @@
-import { View, StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../hooks/useThemeColor';
 import { BORDER_RADIUS, SPACING } from '../utils/designSystem';
 
@@ -103,8 +103,8 @@ const styles = StyleSheet.create({
   currentWeather: {
     width: '100%',
     borderRadius: BORDER_RADIUS.xl,
-    padding: SPACING.md,
-    marginBottom: SPACING.lg,
+    padding: SPACING.sm,
+    marginBottom: SPACING.md,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.sm,
   },
   currentTitleSkeleton: {
     height: 20,
@@ -136,13 +136,13 @@ const styles = StyleSheet.create({
   currentMainContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.sm,
   },
   temperatureSection: {
     flex: 1,
   },
   temperatureSkeleton: {
-    height: 48,
+    height: 40,
     width: 100,
     borderRadius: 6,
     marginBottom: 4,
@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    marginBottom: SPACING.md,
+    marginBottom: SPACING.sm,
   },
   detailCard: {
     width: '48%',

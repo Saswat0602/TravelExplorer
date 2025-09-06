@@ -1,9 +1,10 @@
 // Redux-related types for the Travel Explorer app
 
-import { Action, ThunkDispatch } from '@reduxjs/toolkit';
-import { RootState } from '../store';
+import { Action } from '@reduxjs/toolkit';
+import type { AppDispatch, RootState } from '../store';
 
-export type AppDispatch = ThunkDispatch<RootState, unknown, Action<string>>;
+// Re-export types for convenience
+export type { AppDispatch, RootState };
 
 export interface AsyncThunkConfig {
   state: RootState;
@@ -12,4 +13,7 @@ export interface AsyncThunkConfig {
 }
 
 // Extend the Action type to include async thunk actions
-export type AppAction = Action<string> | any; // Allow async thunk actions 
+export type AppAction = Action<string> | any; // Allow async thunk actions
+
+// Type selector for useSelector hook
+export type AppSelector<TSelected = unknown> = (state: RootState) => TSelected;

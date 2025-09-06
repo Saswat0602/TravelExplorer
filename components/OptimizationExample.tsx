@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
     Alert,
     ScrollView,
@@ -114,12 +114,12 @@ export function OptimizationExample() {
 
   const createBackup = async () => {
     try {
-      const backup = await backupData();
+      await backupData();
       Alert.alert('Success', 'Backup created successfully!');
       trackEvent('backup_created');
     } catch (error) {
       Alert.alert('Error', 'Failed to create backup');
-      trackEvent('backup_failed', { error: error.message });
+      trackEvent('backup_failed', { error: error instanceof Error ? error.message : String(error) });
     }
   };
 
@@ -141,7 +141,7 @@ export function OptimizationExample() {
               loadData(); // Refresh data
             } catch (error) {
               Alert.alert('Error', 'Failed to clear data');
-              trackEvent('clear_data_failed', { error: error.message });
+              trackEvent('clear_data_failed', { error: error instanceof Error ? error.message : String(error) });
             }
           },
         },
@@ -515,8 +515,6 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.lg,
   },
   section: {
-    padding: SPACING.md,
-    borderRadius: BORDER_RADIUS.md,
     marginBottom: SPACING.md,
     ...COMMON_STYLES.card,
   },

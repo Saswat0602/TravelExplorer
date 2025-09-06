@@ -1,7 +1,7 @@
 // Background processing system for data sync and notifications
 
 import { AppState, AppStateStatus } from 'react-native';
-import { databaseService } from '../database';
+import { databaseManager } from '../database';
 import { trackEvent } from './analytics';
 
 export interface BackgroundTask {
@@ -171,7 +171,7 @@ class BackgroundProcessor {
       setTimeout(() => this.processTasks(), 1000);
     } catch (error) {
       console.error('❌ Error processing background tasks:', error);
-      trackEvent('background_processor_error', { error: error.message });
+      trackEvent('background_processor_error', { error: error instanceof Error ? error.message : String(error) });
       
       // Retry after delay
       setTimeout(() => this.processTasks(), this.config.retryDelay);
@@ -212,7 +212,7 @@ class BackgroundProcessor {
       console.error(`❌ Task failed: ${task.name}`, error);
       trackEvent('background_task_failed', { 
         taskName: task.name, 
-        error: error.message,
+        error: error instanceof Error ? error.message : String(error),
         retryCount: task.retryCount 
       });
       
@@ -285,7 +285,7 @@ class BackgroundProcessor {
       trackEvent('periodic_sync_completed');
     } catch (error) {
       console.error('❌ Periodic sync failed:', error);
-      trackEvent('periodic_sync_failed', { error: error.message });
+      trackEvent('periodic_sync_failed', { error: error instanceof Error ? error.message : String(error) });
       throw error;
     }
   }
@@ -294,7 +294,7 @@ class BackgroundProcessor {
   private async syncCitiesData(): Promise<void> {
     try {
       // Get last sync timestamp
-      const lastSync = await databaseService.getLastSyncTimestamp('cities');
+      const lastSync = await databaseManager.getLastSyncTimestamp('cities');
       const now = Date.now();
       
       // Perform incremental sync
@@ -302,7 +302,7 @@ class BackgroundProcessor {
       console.log('🔄 Syncing cities data...');
       
       // Update last sync timestamp
-      await databaseService.updateLastSyncTimestamp('cities', now);
+      await databaseManager.updateLastSyncTimestamp('cities', now);
       
       trackEvent('cities_sync_completed', { 
         lastSync, 
@@ -318,12 +318,12 @@ class BackgroundProcessor {
   // Sync places data
   private async syncPlacesData(): Promise<void> {
     try {
-      const lastSync = await databaseService.getLastSyncTimestamp('places');
+      const lastSync = await databaseManager.getLastSyncTimestamp('places');
       const now = Date.now();
       
       console.log('🔄 Syncing places data...');
       
-      await databaseService.updateLastSyncTimestamp('places', now);
+      await databaseManager.updateLastSyncTimestamp('places', now);
       
       trackEvent('places_sync_completed', { 
         lastSync, 
@@ -339,12 +339,12 @@ class BackgroundProcessor {
   // Sync weather data
   private async syncWeatherData(): Promise<void> {
     try {
-      const lastSync = await databaseService.getLastSyncTimestamp('weather');
+      const lastSync = await databaseManager.getLastSyncTimestamp('weather');
       const now = Date.now();
       
       console.log('🔄 Syncing weather data...');
       
-      await databaseService.updateLastSyncTimestamp('weather', now);
+      await databaseManager.updateLastSyncTimestamp('weather', now);
       
       trackEvent('weather_sync_completed', { 
         lastSync, 
@@ -360,12 +360,12 @@ class BackgroundProcessor {
   // Sync user data
   private async syncUserData(): Promise<void> {
     try {
-      const lastSync = await databaseService.getLastSyncTimestamp('user');
+      const lastSync = await databaseManager.getLastSyncTimestamp('user');
       const now = Date.now();
       
       console.log('🔄 Syncing user data...');
       
-      await databaseService.updateLastSyncTimestamp('user', now);
+      await databaseManager.updateLastSyncTimestamp('user', now);
       
       trackEvent('user_sync_completed', { 
         lastSync, 

@@ -15,14 +15,7 @@ export default function ExploreScreen() {
   const [recentSearches, setRecentSearches] = useState<Array<{id: number, query: string, cityId?: string}>>([]);
   const [loading, setLoading] = useState(false);
 
-  // Load recent searches when screen comes into focus
-  useFocusEffect(
-    useCallback(() => {
-      loadRecentSearches();
-    }, [])
-  );
-
-  const loadRecentSearches = async () => {
+  const loadRecentSearches = useCallback(async () => {
     try {
       if (user?.id) {
         setLoading(true);
@@ -47,7 +40,14 @@ export default function ExploreScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user?.id, setLoading, setRecentSearches]);
+
+  // Load recent searches when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      loadRecentSearches();
+    }, [loadRecentSearches])
+  );
 
   const handleRecentSearchPress = (recentSearch: {id: number, query: string, cityId?: string}) => {
     if (recentSearch.cityId) {

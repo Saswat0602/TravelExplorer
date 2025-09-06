@@ -22,7 +22,7 @@ import {
 } from 'react-native';
 import { useSelector } from 'react-redux';
 import CityDetailsSkeleton from '../../components/CityDetailsSkeleton';
-import { WeatherForecast } from '../../components/WeatherForecast';
+import { CityWeatherCard } from '../../components/CityWeatherCard';
 import { databaseService } from '../../database';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
 import { useTheme } from '../../hooks/useThemeColor';
@@ -56,7 +56,7 @@ const travelTheme = {
 
 export default function CityScreen() {
   const { cityId, cityData } = useLocalSearchParams();
-  const theme = useTheme();
+  useTheme();
   const router = useRouter();
   const dispatch = useAppDispatch();
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -103,6 +103,9 @@ export default function CityScreen() {
   useEffect(() => {
     if (localCityData?.name || currentCity?.name || basicCityInfo?.name) {
       loadWeatherData();
+    } else {
+      // If no city data is available, stop loading
+      setWeatherLoading(false);
     }
   }, [localCityData, currentCity, basicCityInfo]);
 
@@ -118,7 +121,7 @@ export default function CityScreen() {
         try {
           const weather = await weatherService.getCityWeatherWithForecast(cityName);
           setWeatherData(weather);
-        } catch (serviceError) {
+        } catch {
           // Fallback: Use the direct API method
           try {
             const weather = await weatherService.getCityWeatherDirect(cityName);
@@ -367,7 +370,7 @@ export default function CityScreen() {
         <View style={styles.highlightsContainer}>
           <Text style={styles.sectionSubtitle}>Top Highlights</Text>
           <View style={styles.highlightsList}>
-            {currentCity.highlights.slice(0, 5).map((highlight, index) => (
+            {currentCity.highlights.slice(0, 5).map((highlight: string, index: number) => (
               <View key={index} style={styles.highlightChip}>
                 <Ionicons name="checkmark-circle" size={16} color={travelTheme.success} />
                 <Text style={styles.highlightText}>{highlight}</Text>
@@ -380,32 +383,17 @@ export default function CityScreen() {
   );
 
   const renderWeatherCard = () => {
-    if (!weatherData && !weatherLoading) {
-      return (
-        <View style={styles.card}>
-          <View style={styles.cardHeader}>
-            <View style={styles.cardTitleContainer}>
-              <Ionicons name="partly-sunny" size={24} color={travelTheme.accent} />
-              <Text style={styles.cardTitle}>Weather & Best Time</Text>
-            </View>
-          </View>
-          <View style={styles.loadingContainer}>
-            <Text style={styles.loadingText}>Weather data not available</Text>
-            <TouchableOpacity style={styles.retryButton} onPress={loadWeatherData}>
-              <Text style={styles.retryButtonText}>Retry</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      );
-    }
-
+    const cityName = localCityData?.name || currentCity?.name || basicCityInfo?.name;
+    
     return (
-      <WeatherForecast
+      <CityWeatherCard
         weatherData={weatherData}
-        title="Weather & Best Time"
-        showAQI={true}
-        onRefresh={loadWeatherData}
         loading={weatherLoading}
+        cityName={cityName}
+        onPress={() => {
+          // Optional: Navigate to full weather screen
+          console.log('Weather card pressed');
+        }}
       />
     );
   };
@@ -425,7 +413,7 @@ export default function CityScreen() {
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.attractionsScroll}>
-        {currentCity?.topAttractions?.slice(0, 5).map((attraction, index) => (
+        {currentCity?.topAttractions?.slice(0, 5).map((attraction: any, index: number) => (
           <TouchableOpacity key={index} style={styles.attractionCard}>
             <Image
               source={{ uri: currentCity?.heroImages?.[index % (currentCity?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
@@ -475,7 +463,7 @@ export default function CityScreen() {
         </View>
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.attractionsScroll}>
-          {openTripPlaces?.slice(0, 8).map((place, index) => (
+          {openTripPlaces?.slice(0, 8).map((place: any, index: number) => (
             <TouchableOpacity 
               key={place.xid} 
               style={styles.attractionCard}
@@ -526,7 +514,7 @@ export default function CityScreen() {
       </View>
 
       <View style={styles.cuisineGrid}>
-        {currentCity?.localCuisine?.slice(0, 4).map((dish, index) => (
+        {currentCity?.localCuisine?.slice(0, 4).map((dish: any, index: number) => (
           <View key={index} style={styles.cuisineCard}>
             <Image
               source={{ uri: currentCity?.heroImages?.[index % (currentCity?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
@@ -561,7 +549,7 @@ export default function CityScreen() {
       </View>
 
       <View style={styles.viewpointsGrid}>
-        {currentCity?.scenicViewpoints?.slice(0, 4).map((viewpoint, index) => (
+        {currentCity?.scenicViewpoints?.slice(0, 4).map((viewpoint: any, index: number) => (
           <View key={index} style={styles.viewpointCard}>
             <Image
               source={{ uri: currentCity?.heroImages?.[index % (currentCity?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
@@ -638,7 +626,7 @@ export default function CityScreen() {
       </View>
 
       <View style={styles.tipsContainer}>
-        {currentCity?.travelTips?.planning?.slice(0, 2).map((tip, index) => (
+        {currentCity?.travelTips?.planning?.slice(0, 2).map((tip: string, index: number) => (
           <View key={`planning-${index}`} style={styles.tipItem}>
             <View style={styles.tipIcon}>
               <Ionicons name="calendar" size={16} color={travelTheme.success} />
@@ -646,7 +634,7 @@ export default function CityScreen() {
             <Text style={styles.tipText}>{tip}</Text>
           </View>
         ))}
-        {currentCity?.travelTips?.cultural?.slice(0, 2).map((tip, index) => (
+        {currentCity?.travelTips?.cultural?.slice(0, 2).map((tip: string, index: number) => (
           <View key={`cultural-${index}`} style={styles.tipItem}>
             <View style={styles.tipIcon}>
               <Ionicons name="people" size={16} color={travelTheme.accent} />
@@ -654,7 +642,7 @@ export default function CityScreen() {
             <Text style={styles.tipText}>{tip}</Text>
           </View>
         ))}
-        {currentCity?.travelTips?.safety?.slice(0, 1).map((tip, index) => (
+        {currentCity?.travelTips?.safety?.slice(0, 1).map((tip: string, index: number) => (
           <View key={`safety-${index}`} style={styles.tipItem}>
             <View style={styles.tipIcon}>
               <Ionicons name="shield-checkmark" size={16} color={travelTheme.warning} />
@@ -717,7 +705,7 @@ export default function CityScreen() {
         <View style={styles.errorContainer}>
           <Ionicons name="location-outline" size={64} color={travelTheme.textMuted} />
           <Text style={styles.errorTitle}>City not found</Text>
-          <Text style={styles.errorText}>We couldn't find information about this destination.</Text>
+          <Text style={styles.errorText}>We couldn&apos;t find information about this destination.</Text>
         </View>
       </View>
     );
@@ -868,7 +856,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.3)',
     justifyContent: 'center',
     alignItems: 'center',
-    backdropFilter: 'blur(10px)',
   },
   favoriteActive: {
     backgroundColor: 'rgba(255,255,255,0.2)',

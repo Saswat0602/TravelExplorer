@@ -272,7 +272,7 @@ export const VALIDATION_SCHEMAS = {
     ],
     budget: [
       {
-        custom: (value) => {
+        custom: (value: any) => {
           const num = Number(value);
           return !isNaN(num) && num >= 0;
         },

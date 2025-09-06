@@ -77,9 +77,17 @@ export interface WeatherData {
 export interface WeatherForecastProps {
   weatherData: WeatherData | null;
   title?: string;
-  showAQI?: boolean;
+    showAQI?: boolean;
   onRefresh?: () => void;
   loading?: boolean;
+}
+
+// City Weather Card Props
+export interface CityWeatherCardProps {
+  weatherData?: WeatherData;
+  loading?: boolean;
+  onPress?: () => void;
+  cityName?: string;
 }
 
 // Weather state for Redux

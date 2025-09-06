@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
     ScrollView,
     StyleSheet,
@@ -415,8 +415,6 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.lg,
   },
   section: {
-    padding: SPACING.md,
-    borderRadius: BORDER_RADIUS.md,
     marginBottom: SPACING.md,
     ...COMMON_STYLES.card,
   },
