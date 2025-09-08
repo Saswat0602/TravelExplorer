@@ -3,22 +3,22 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Animated,
-  Dimensions,
-  FlatList,
-  Image,
-  Linking,
-  Modal,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  Share,
-  StatusBar,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Animated,
+    Dimensions,
+    FlatList,
+    Image,
+    Linking,
+    Modal,
+    Platform,
+    RefreshControl,
+    ScrollView,
+    Share,
+    StatusBar,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { useSelector } from 'react-redux';
 import CityDetailsSkeleton from '../../components/CityDetailsSkeleton';
@@ -671,7 +671,15 @@ export default function CityScreen() {
 
       <TouchableOpacity
         style={[styles.actionButton, styles.secondaryAction]}
-        onPress={() => router.push('/create-trip')}
+        onPress={() => {
+          const cityName = localCityData?.name || currentCity?.name || basicCityInfo?.name;
+          if (cityName) {
+            router.push({
+              pathname: '/create-trip',
+              params: { destination: cityName }
+            });
+          }
+        }}
       >
         <Ionicons name="calendar" size={20} color={travelTheme.primary} />
         <Text style={[styles.actionButtonText, { color: travelTheme.primary }]}>Plan Trip</Text>

@@ -9,10 +9,18 @@ export const createTripTable = async () => {
                 user_id INTEGER NOT NULL,
                 name TEXT NOT NULL,
                 description TEXT,
+                destination TEXT NOT NULL,
+                start_location TEXT NOT NULL,
                 start_date DATE,
                 end_date DATE,
+                duration INTEGER NOT NULL,
+                people INTEGER NOT NULL,
                 budget REAL,
+                total_budget REAL,
                 status TEXT DEFAULT 'planning',
+                preferences TEXT,
+                interests TEXT,
+                trip_plan_data TEXT,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (user_id) REFERENCES users (id)
@@ -50,9 +58,9 @@ export const createTrip = async (trip: any) => {
     const db = await databaseManager.getConnection();
     try {
         const result = await db.runAsync(
-            `INSERT INTO trips (user_id, name, description, start_date, end_date, budget, status)
-             VALUES (?, ?, ?, ?, ?, ?, ?)`,
-            trip.userId, trip.name, trip.description, trip.startDate, trip.endDate, trip.budget, trip.status
+            `INSERT INTO trips (user_id, name, description, destination, start_location, start_date, end_date, duration, people, budget, total_budget, status, preferences, interests, trip_plan_data)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            trip.userId, trip.name, trip.description, trip.destination, trip.startLocation, trip.startDate, trip.endDate, trip.duration, trip.people, trip.budget, trip.totalBudget, trip.status, trip.preferences, trip.interests, trip.tripPlanData
         );
         console.log('✅ Trip created with ID:', result.lastInsertRowId);
         return result.lastInsertRowId;
@@ -117,9 +125,9 @@ export const updateTrip = async (trip: any) => {
     const db = await databaseManager.getConnection();
     try {
         await db.runAsync(
-            `UPDATE trips SET name = ?, description = ?, start_date = ?, end_date = ?, budget = ?, status = ?, updated_at = CURRENT_TIMESTAMP
+            `UPDATE trips SET name = ?, description = ?, destination = ?, start_location = ?, start_date = ?, end_date = ?, duration = ?, people = ?, budget = ?, total_budget = ?, status = ?, preferences = ?, interests = ?, trip_plan_data = ?, updated_at = CURRENT_TIMESTAMP
              WHERE id = ?`,
-            trip.name, trip.description, trip.startDate, trip.endDate, trip.budget, trip.status, trip.id
+            trip.name, trip.description, trip.destination, trip.startLocation, trip.startDate, trip.endDate, trip.duration, trip.people, trip.budget, trip.totalBudget, trip.status, trip.preferences, trip.interests, trip.tripPlanData, trip.id
         );
         console.log("✅ Trip updated successfully");
     } catch (error) {
