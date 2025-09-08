@@ -23,6 +23,7 @@ import {
 import { useSelector } from 'react-redux';
 import CityDetailsSkeleton from '../../components/CityDetailsSkeleton';
 import { CityWeatherCard } from '../../components/CityWeatherCard';
+import { PlacesMap } from '../../components/PlacesMap';
 import { databaseService } from '../../database';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
 import { useTheme } from '../../hooks/useThemeColor';
@@ -67,6 +68,7 @@ export default function CityScreen() {
   const [weatherData, setWeatherData] = useState<any>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [favoriteLoading, setFavoriteLoading] = useState(false);
+  const [showMapView, setShowMapView] = useState(false);
 
   const { currentCity, basicCityInfo, loading, error } = useSelector(
     (state: RootState) => state.cityDetails
@@ -671,6 +673,16 @@ export default function CityScreen() {
 
       <TouchableOpacity
         style={[styles.actionButton, styles.secondaryAction]}
+        onPress={() => setShowMapView(!showMapView)}
+      >
+        <Ionicons name="location" size={20} color={travelTheme.primary} />
+        <Text style={[styles.actionButtonText, { color: travelTheme.primary }]}>
+          {showMapView ? 'Hide Map' : 'Show Map'}
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.actionButton, styles.secondaryAction]}
         onPress={() => {
           const cityName = localCityData?.name || currentCity?.name || basicCityInfo?.name;
           if (cityName) {
@@ -749,6 +761,35 @@ export default function CityScreen() {
           {renderImageGallery()}
           {renderTravelTipsCard()}
           {renderActionButtons()}
+          
+          {/* Interactive Map View */}
+          {showMapView && currentCity && (
+            <View style={styles.mapSection}>
+              <Text style={[styles.sectionTitle, { color: travelTheme.textPrimary }]}>
+                City Map & Places
+              </Text>
+              <PlacesMap
+                places={openTripPlaces.map(place => ({
+                  id: place.xid,
+                  name: place.name,
+                  latitude: place.point.lat,
+                  longitude: place.point.lon,
+                  category: place.kinds,
+                  rating: place.rate,
+                  distance: place.dist,
+                }))}
+                initialRegion={{
+                  latitude: currentCity.latitude || 28.6139,
+                  longitude: currentCity.longitude || 77.2090,
+                  latitudeDelta: 0.1,
+                  longitudeDelta: 0.1,
+                }}
+                onPlacePress={(place) => router.push(`/place/${place.id}`)}
+                height={300}
+                showControls={true}
+              />
+            </View>
+          )}
         </View>
       </ScrollView>
 
@@ -1408,6 +1449,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 12,
     marginTop: 8,
+    marginBottom: 40,
+  },
+  mapSection: {
     marginBottom: 40,
   },
   actionButton: {

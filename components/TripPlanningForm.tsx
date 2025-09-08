@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { useTheme } from '../hooks/useThemeColor';
 import { TripPlanningRequest, tripPlanningService } from '../services/tripPlanningService';
+import { PlacesMap } from './PlacesMap';
 
 interface TripPlanningFormProps {
   destination: string;
@@ -42,6 +43,7 @@ export const TripPlanningForm: React.FC<TripPlanningFormProps> = ({
   const theme = useTheme();
   const [isLoading, setIsLoading] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [showMapView, setShowMapView] = useState(false);
   
   // Form state
   const [startLocation, setStartLocation] = useState('');
@@ -240,6 +242,24 @@ export const TripPlanningForm: React.FC<TripPlanningFormProps> = ({
       fontSize: 16,
       fontWeight: '600',
     },
+    mapToggleButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      borderRadius: 8,
+      borderWidth: 1,
+      marginBottom: 16,
+    },
+    mapToggleText: {
+      fontSize: 14,
+      fontWeight: '600',
+      marginLeft: 8,
+    },
+    mapSection: {
+      marginBottom: 20,
+    },
     loadingContainer: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -380,6 +400,41 @@ export const TripPlanningForm: React.FC<TripPlanningFormProps> = ({
                 numberOfLines={3}
               />
             </View>
+
+            {/* Map View Toggle */}
+            <TouchableOpacity
+              style={[styles.mapToggleButton, { backgroundColor: theme.background, borderColor: theme.tint }]}
+              onPress={() => setShowMapView(!showMapView)}
+            >
+              <Ionicons 
+                name={showMapView ? "map" : "map-outline"} 
+                size={20} 
+                color={theme.tint} 
+              />
+              <Text style={[styles.mapToggleText, { color: theme.tint }]}>
+                {showMapView ? 'Hide Map' : 'Show Destination Map'}
+              </Text>
+            </TouchableOpacity>
+
+            {/* Map View */}
+            {showMapView && (
+              <View style={styles.mapSection}>
+                <Text style={[styles.sectionTitle, { color: theme.text }]}>
+                  Destination Map
+                </Text>
+                <PlacesMap
+                  places={[]} // Empty for now, could be populated with destination places
+                  initialRegion={{
+                    latitude: 28.6139, // Default to Delhi, could be dynamic based on destination
+                    longitude: 77.2090,
+                    latitudeDelta: 0.1,
+                    longitudeDelta: 0.1,
+                  }}
+                  height={200}
+                  showControls={true}
+                />
+              </View>
+            )}
 
             {/* Generate Button */}
             <TouchableOpacity

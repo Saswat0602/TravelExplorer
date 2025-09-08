@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
+    Alert,
     Image,
     Linking,
     Platform,
@@ -15,7 +16,9 @@ import {
     TouchableOpacity,
     View
 } from 'react-native';
+import { PlacesMap } from '../../components/PlacesMap';
 import { WeatherForecast } from '../../components/WeatherForecast';
+import { incrementVisitCount, toggleFavoritePlace } from '../../database/Repository/placeRepository';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
 import { useAppSelector } from '../../hooks/useAppSelector';
 import { useTheme } from '../../hooks/useThemeColor';
@@ -40,6 +43,9 @@ export default function PlaceDetailScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [weatherData, setWeatherData] = useState<any>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
+  const [isFavorite, setIsFavorite] = useState(false);
+  const [nearbyPlaces, setNearbyPlaces] = useState<any[]>([]);
+  const [showMap, setShowMap] = useState(false);
 
   useEffect(() => {
     if (placeId) {
@@ -76,15 +82,51 @@ export default function PlaceDetailScreen() {
       const placeDetails = await openTripMapService.getPlaceDetails(xid);
       dispatch(setCurrentOpenTripPlace(placeDetails));
       
+      // Increment visit count
+      await incrementVisitCount(xid);
+      
       // Load weather data after place details are loaded
       if (placeDetails?.point?.lat && placeDetails?.point?.lon) {
         loadWeatherData();
+        loadNearbyPlaces(placeDetails.point.lat, placeDetails.point.lon);
       }
     } catch (error: any) {
       console.error('Error loading place details:', error);
       dispatch(setError(error.message || 'Failed to load place details'));
     } finally {
       dispatch(setLoading(false));
+    }
+  };
+
+  const loadNearbyPlaces = async (latitude: number, longitude: number) => {
+    try {
+      const places = await openTripMapService.getPlacesByRadius(
+        latitude,
+        longitude,
+        5000, // 5km radius
+        10 // limit to 10 places
+      );
+      setNearbyPlaces(places);
+    } catch (error) {
+      console.error('Error loading nearby places:', error);
+    }
+  };
+
+  const handleToggleFavorite = async () => {
+    if (!placeId) return;
+    
+    try {
+      const success = await toggleFavoritePlace(placeId as string);
+      if (success) {
+        setIsFavorite(!isFavorite);
+        Alert.alert(
+          'Success',
+          isFavorite ? 'Removed from favorites' : 'Added to favorites'
+        );
+      }
+    } catch (error) {
+      console.error('Error toggling favorite:', error);
+      Alert.alert('Error', 'Failed to update favorite status');
     }
   };
 
@@ -204,6 +246,24 @@ export default function PlaceDetailScreen() {
         <View style={styles.headerActions}>
           <TouchableOpacity
             style={styles.headerButton}
+            onPress={handleToggleFavorite}
+          >
+            <Ionicons 
+              name={isFavorite ? "heart" : "heart-outline"} 
+              size={24} 
+              color={isFavorite ? "#FF6B6B" : theme.text} 
+            />
+          </TouchableOpacity>
+          
+          <TouchableOpacity
+            style={styles.headerButton}
+            onPress={() => setShowMap(!showMap)}
+          >
+            <Ionicons name="map-outline" size={24} color={theme.text} />
+          </TouchableOpacity>
+          
+          <TouchableOpacity
+            style={styles.headerButton}
             onPress={handleShare}
           >
             <Ionicons name="share-outline" size={24} color={theme.text} />
@@ -241,17 +301,70 @@ export default function PlaceDetailScreen() {
           </View>
         )}
 
+        {/* Interactive Map */}
+        {showMap && place.point && (
+          <View style={styles.mapContainer}>
+            <PlacesMap
+              places={[
+                {
+                  id: place.xid,
+                  name: place.name,
+                  latitude: place.point.lat,
+                  longitude: place.point.lon,
+                  category: place.kinds,
+                  rating: place.rate,
+                  address: place.address ? `${place.address.city}, ${place.address.country}` : undefined,
+                  isFavorite: isFavorite,
+                },
+                ...nearbyPlaces.map(p => ({
+                  id: p.xid,
+                  name: p.name,
+                  latitude: p.point.lat,
+                  longitude: p.point.lon,
+                  category: p.kinds,
+                  rating: p.rate,
+                  distance: p.dist,
+                }))
+              ]}
+              initialRegion={{
+                latitude: place.point.lat,
+                longitude: place.point.lon,
+                latitudeDelta: 0.02,
+                longitudeDelta: 0.02,
+              }}
+              selectedPlaceId={place.xid}
+              onPlacePress={(selectedPlace) => {
+                if (selectedPlace.id !== place.xid) {
+                  router.push(`/place/${selectedPlace.id}`);
+                }
+              }}
+              height={250}
+            />
+          </View>
+        )}
+
         {/* Main Content */}
         <View style={styles.content}>
-          {/* Rating */}
-          {place.rate && (
-            <View style={styles.ratingContainer}>
-              <Ionicons name="star" size={20} color="#FFD700" />
-              <Text style={[styles.ratingText, { color: theme.text }]}>
-                {place.rate}/5
-              </Text>
-            </View>
-          )}
+          {/* Rating and Stats */}
+          <View style={styles.statsContainer}>
+            {place.rate && (
+              <View style={styles.ratingContainer}>
+                <Ionicons name="star" size={20} color="#FFD700" />
+                <Text style={[styles.ratingText, { color: theme.text }]}>
+                  {place.rate}/5
+                </Text>
+              </View>
+            )}
+            
+            {isFavorite && (
+              <View style={styles.favoriteBadge}>
+                <Ionicons name="heart" size={16} color="#FF6B6B" />
+                <Text style={[styles.favoriteText, { color: "#FF6B6B" }]}>
+                  Favorite
+                </Text>
+              </View>
+            )}
+          </View>
 
           {/* Description */}
           {place.wikipedia_extracts?.text && (
@@ -363,6 +476,54 @@ export default function PlaceDetailScreen() {
               </TouchableOpacity>
             )}
           </View>
+
+          {/* Nearby Places */}
+          {nearbyPlaces.length > 0 && (
+            <View style={styles.section}>
+              <Text style={[styles.sectionTitle, { color: theme.text }]}>
+                Nearby Places
+              </Text>
+              <ScrollView 
+                horizontal 
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.nearbyPlacesContainer}
+              >
+                {nearbyPlaces.slice(0, 5).map((nearbyPlace, index) => (
+                  <TouchableOpacity
+                    key={nearbyPlace.xid}
+                    style={[styles.nearbyPlaceCard, { backgroundColor: theme.surface }]}
+                    onPress={() => router.push(`/place/${nearbyPlace.xid}`)}
+                  >
+                    <Image
+                      source={{ 
+                        uri: nearbyPlace.image || `https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=200&h=120&fit=crop&q=80&${index}` 
+                      }}
+                      style={styles.nearbyPlaceImage}
+                      resizeMode="cover"
+                    />
+                    <View style={styles.nearbyPlaceInfo}>
+                      <Text style={[styles.nearbyPlaceName, { color: theme.text }]} numberOfLines={2}>
+                        {nearbyPlace.name}
+                      </Text>
+                      <View style={styles.nearbyPlaceMeta}>
+                        {nearbyPlace.rate && (
+                          <View style={styles.nearbyRatingContainer}>
+                            <Ionicons name="star" size={12} color="#FFD700" />
+                            <Text style={[styles.nearbyRatingText, { color: theme.textSecondary }]}>
+                              {nearbyPlace.rate}
+                            </Text>
+                          </View>
+                        )}
+                        <Text style={[styles.nearbyDistanceText, { color: theme.textSecondary }]}>
+                          {(nearbyPlace.dist / 1000).toFixed(1)}km
+                        </Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
 
           {/* Additional Info */}
           {place.bbox && (
@@ -569,5 +730,73 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 16,
     fontWeight: '600',
+  },
+  mapContainer: {
+    margin: 20,
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  statsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+  },
+  favoriteBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 107, 107, 0.1)',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  favoriteText: {
+    fontSize: 12,
+    fontWeight: '600',
+    marginLeft: 4,
+  },
+  nearbyPlacesContainer: {
+    paddingRight: 20,
+  },
+  nearbyPlaceCard: {
+    width: 160,
+    marginRight: 12,
+    borderRadius: 12,
+    overflow: 'hidden',
+    elevation: 2,
+    shadowColor: 'rgba(0,0,0,0.1)',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+  },
+  nearbyPlaceImage: {
+    width: '100%',
+    height: 80,
+  },
+  nearbyPlaceInfo: {
+    padding: 12,
+  },
+  nearbyPlaceName: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 8,
+    lineHeight: 18,
+  },
+  nearbyPlaceMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  nearbyRatingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  nearbyRatingText: {
+    fontSize: 12,
+    marginLeft: 4,
+  },
+  nearbyDistanceText: {
+    fontSize: 12,
+    fontWeight: '500',
   },
 }); 

@@ -16,6 +16,15 @@ export interface Place {
   phone?: string;
   website?: string;
   price?: string;
+  imageUrl?: string;
+  priceLevel?: string;
+  types?: string;
+  distance?: number;
+  isFavorite?: boolean;
+  visitCount?: number;
+  lastVisited?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 // OpenTripMap place interface
