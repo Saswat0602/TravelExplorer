@@ -1,6 +1,7 @@
 import { databaseManager } from './db';
 import * as appSettingsRepo from './Repository/appSettingsRepository';
 import * as cityRepo from './Repository/cityRepository';
+import * as expenseRepo from './Repository/expenseRepository';
 import * as placeRepo from './Repository/placeRepository';
 import * as searchHistoryRepo from './Repository/searchHistoryRepository';
 import * as tripRepo from './Repository/tripRepository';
@@ -57,6 +58,9 @@ class SQLiteDatabaseService implements DatabaseService {
                 await wishlistRepo.createWishlistTable();
                 await tripRepo.createTripTable();
                 await tripRepo.createTripPlacesTable();
+                await expenseRepo.createExpenseCategoriesTable();
+                await expenseRepo.createExpensesTable();
+                await expenseRepo.initializeExpenseCategories();
                 await searchHistoryRepo.createSearchHistoryTable();
                 await appSettingsRepo.createAppSettingsTable();
                 await weatherRepo.createWeatherTable();
@@ -242,7 +246,7 @@ class SQLiteDatabaseService implements DatabaseService {
 export const databaseService = new SQLiteDatabaseService();
 
 // Export all repositories for direct access
-export { appSettingsRepo, cityRepo, placeRepo, searchHistoryRepo, tripRepo, userRepo, wishlistRepo };
+export { appSettingsRepo, cityRepo, expenseRepo, placeRepo, searchHistoryRepo, tripRepo, userRepo, wishlistRepo };
 
 // Export databaseManager for direct access
     export { databaseManager };

@@ -12,6 +12,7 @@ import {
     View
 } from 'react-native';
 import { CustomHeader } from '../../components/CustomHeader';
+import { ExpenseTracker } from '../../components/ExpenseTracker';
 import { getTripById, updateTrip } from '../../database/Repository/tripRepository';
 import { useTheme } from '../../hooks/useThemeColor';
 import { TripPlan } from '../../services/tripPlanningService';
@@ -326,6 +327,13 @@ export default function TripDetailsScreen() {
           ))}
         </View>
       )}
+
+      {/* Actual Expense Tracker */}
+      <ExpenseTracker
+        tripId={trip.id}
+        tripName={trip.name}
+        onExpenseAdded={loadTripDetails}
+      />
     </View>
   );
 
@@ -384,7 +392,7 @@ export default function TripDetailsScreen() {
     </Modal>
   );
 
-  const styles = StyleSheet.create({
+const styles = StyleSheet.create({
   container: {
     flex: 1,
       backgroundColor: theme.background,
@@ -724,8 +732,8 @@ export default function TripDetailsScreen() {
       color: '#FFFFFF',
       fontSize: 16,
       fontWeight: '600',
-    },
-  });
+  },
+}); 
 
   if (isLoading) {
     return (

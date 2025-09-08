@@ -5,6 +5,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Dimensions, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { CustomHeader } from '../../components/CustomHeader';
+import { ExpenseSummary } from '../../components/ExpenseSummary';
 import { databaseService } from '../../database';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
 import { useAppSelector } from '../../hooks/useAppSelector';
@@ -224,6 +225,23 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           ))}
         </View>
+
+        {/* Expense Summary Section */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: theme.text }]}>Expense Summary</Text>
+            <TouchableOpacity onPress={() => router.push('/expense-details')}>
+              <Text style={[styles.viewAllText, { color: theme.tint }]}>View All</Text>
+            </TouchableOpacity>
+          </View>
+          <ExpenseSummary
+            userId={user?.id || 1}
+            onExpensePress={(expense) => {
+              // Navigate to expense details or trip details
+              router.push(`/trip/${expense.tripId}`);
+            }}
+          />
+        </View>
       </ScrollView>
     </View>
   );
@@ -374,5 +392,23 @@ const styles = StyleSheet.create({
   menuItemText: {
     fontSize: 16,
     marginLeft: 12,
+  },
+  section: {
+    marginTop: 20,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    marginBottom: 12,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  viewAllText: {
+    fontSize: 14,
+    fontWeight: '600',
   },
 }); 
