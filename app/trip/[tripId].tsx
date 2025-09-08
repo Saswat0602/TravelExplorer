@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
+    Modal,
     ScrollView,
     StyleSheet,
     Text,
@@ -11,7 +12,7 @@ import {
     View
 } from 'react-native';
 import { CustomHeader } from '../../components/CustomHeader';
-import { getTripById } from '../../database/Repository/tripRepository';
+import { getTripById, updateTrip } from '../../database/Repository/tripRepository';
 import { useTheme } from '../../hooks/useThemeColor';
 import { TripPlan } from '../../services/tripPlanningService';
 
@@ -22,6 +23,8 @@ export default function TripDetailsScreen() {
   const [tripPlan, setTripPlan] = useState<TripPlan | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'overview' | 'itinerary' | 'expenses'>('overview');
+  const [showStatusModal, setShowStatusModal] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
 
   useEffect(() => {
     loadTripDetails();
@@ -42,6 +45,53 @@ export default function TripDetailsScreen() {
       Alert.alert('Error', 'Failed to load trip details');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleStatusUpdate = async (newStatus: string) => {
+    if (!trip) return;
+    
+    try {
+      setIsUpdating(true);
+      await updateTrip({
+        ...trip,
+        status: newStatus
+      });
+      
+      setTrip({ ...trip, status: newStatus });
+      setShowStatusModal(false);
+      Alert.alert('Success', 'Trip status updated successfully');
+    } catch (error) {
+      console.error('Error updating trip status:', error);
+      Alert.alert('Error', 'Failed to update trip status');
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'planning':
+        return '#FFA500';
+      case 'confirmed':
+        return '#4CAF50';
+      case 'completed':
+        return '#2196F3';
+      default:
+        return theme.textSecondary;
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case 'planning':
+        return 'create-outline';
+      case 'confirmed':
+        return 'checkmark-circle-outline';
+      case 'completed':
+        return 'trophy-outline';
+      default:
+        return 'help-circle-outline';
     }
   };
 
@@ -70,6 +120,24 @@ export default function TripDetailsScreen() {
           <Text style={[styles.summaryValue, { color: theme.tint, fontWeight: 'bold' }]}>
             ₹{trip?.total_budget?.toLocaleString() || 'Not specified'}
           </Text>
+        </View>
+        
+        <View style={styles.summaryRow}>
+          <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Status:</Text>
+          <TouchableOpacity 
+            style={[styles.statusButton, { backgroundColor: getStatusColor(trip?.status) + '20' }]}
+            onPress={() => setShowStatusModal(true)}
+          >
+            <Ionicons 
+              name={getStatusIcon(trip?.status)} 
+              size={16} 
+              color={getStatusColor(trip?.status)} 
+            />
+            <Text style={[styles.statusButtonText, { color: getStatusColor(trip?.status) }]}>
+              {trip?.status?.charAt(0).toUpperCase() + trip?.status?.slice(1)}
+            </Text>
+            <Ionicons name="chevron-down" size={16} color={getStatusColor(trip?.status)} />
+          </TouchableOpacity>
         </View>
       </View>
 
@@ -261,7 +329,62 @@ export default function TripDetailsScreen() {
     </View>
   );
 
-const styles = StyleSheet.create({
+  const renderStatusModal = () => (
+    <Modal visible={showStatusModal} transparent animationType="slide">
+      <View style={styles.modalOverlay}>
+        <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
+          <Text style={[styles.modalTitle, { color: theme.text }]}>Update Trip Status</Text>
+          
+          <View style={styles.statusOptions}>
+            {[
+              { key: 'planning', label: 'Planning', description: 'Trip is being planned' },
+              { key: 'confirmed', label: 'Confirmed', description: 'Trip is confirmed and ready' },
+              { key: 'completed', label: 'Completed', description: 'Trip has been completed' }
+            ].map((status) => (
+              <TouchableOpacity
+                key={status.key}
+                style={[
+                  styles.statusOption,
+                  trip?.status === status.key && styles.selectedStatusOption,
+                  { borderColor: getStatusColor(status.key) }
+                ]}
+                onPress={() => handleStatusUpdate(status.key)}
+                disabled={isUpdating}
+              >
+                <View style={styles.statusOptionContent}>
+                  <View style={styles.statusOptionHeader}>
+                    <Ionicons 
+                      name={getStatusIcon(status.key)} 
+                      size={20} 
+                      color={getStatusColor(status.key)} 
+                    />
+                    <Text style={[styles.statusOptionLabel, { color: theme.text }]}>
+                      {status.label}
+                    </Text>
+                    {trip?.status === status.key && (
+                      <Ionicons name="checkmark" size={20} color={theme.tint} />
+                    )}
+                  </View>
+                  <Text style={[styles.statusOptionDescription, { color: theme.textSecondary }]}>
+                    {status.description}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+          
+          <TouchableOpacity
+            style={[styles.modalButton, { backgroundColor: theme.tint }]}
+            onPress={() => setShowStatusModal(false)}
+          >
+            <Text style={styles.modalButtonText}>Cancel</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  const styles = StyleSheet.create({
   container: {
     flex: 1,
       backgroundColor: theme.background,
@@ -530,8 +653,79 @@ const styles = StyleSheet.create({
     },
     transportDuration: {
       fontSize: 12,
-  },
-}); 
+    },
+    statusButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 12,
+      alignSelf: 'flex-start',
+    },
+    statusButtonText: {
+      fontSize: 14,
+      fontWeight: '600',
+      marginLeft: 6,
+      marginRight: 4,
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      justifyContent: 'flex-end',
+    },
+    modalContent: {
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
+      padding: 20,
+      maxHeight: '80%',
+    },
+    modalTitle: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      marginBottom: 20,
+      textAlign: 'center',
+    },
+    statusOptions: {
+      marginBottom: 20,
+    },
+    statusOption: {
+      borderWidth: 2,
+      borderRadius: 12,
+      marginBottom: 12,
+      padding: 16,
+    },
+    selectedStatusOption: {
+      backgroundColor: theme.tint + '10',
+    },
+    statusOptionContent: {
+      flex: 1,
+    },
+    statusOptionHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 4,
+    },
+    statusOptionLabel: {
+      fontSize: 16,
+      fontWeight: '600',
+      marginLeft: 12,
+      flex: 1,
+    },
+    statusOptionDescription: {
+      fontSize: 14,
+      marginLeft: 32,
+    },
+    modalButton: {
+      paddingVertical: 16,
+      borderRadius: 12,
+      alignItems: 'center',
+    },
+    modalButtonText: {
+      color: '#FFFFFF',
+      fontSize: 16,
+      fontWeight: '600',
+    },
+  });
 
   if (isLoading) {
     return (
@@ -598,6 +792,8 @@ const styles = StyleSheet.create({
         {activeTab === 'itinerary' && renderItinerary()}
         {activeTab === 'expenses' && renderExpenses()}
       </ScrollView>
+      
+      {renderStatusModal()}
     </View>
   );
 } 

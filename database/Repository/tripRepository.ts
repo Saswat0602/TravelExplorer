@@ -70,10 +70,10 @@ export const createTrip = async (trip: any) => {
     }
 };
 
-export const getAllTrips = async () => {
+export const getAllTrips = async (sortBy: 'created_at' | 'start_date' | 'name' | 'total_budget' = 'created_at', sortOrder: 'ASC' | 'DESC' = 'DESC') => {
     const db = await databaseManager.getConnection();
     try {
-        const trips = await db.getAllAsync('SELECT * FROM trips ORDER BY created_at DESC');
+        const trips = await db.getAllAsync(`SELECT * FROM trips ORDER BY ${sortBy} ${sortOrder}`);
         console.log('✅ All trips fetched:', trips.length);
         return trips;
     } catch (error) {
@@ -82,11 +82,11 @@ export const getAllTrips = async () => {
     }
 };
 
-export const getTripsByUser = async (userId: number) => {
+export const getTripsByUser = async (userId: number, sortBy: 'created_at' | 'start_date' | 'name' | 'total_budget' = 'created_at', sortOrder: 'ASC' | 'DESC' = 'DESC') => {
     const db = await databaseManager.getConnection();
     try {
         const trips = await db.getAllAsync(
-            'SELECT * FROM trips WHERE user_id = ? ORDER BY created_at DESC',
+            `SELECT * FROM trips WHERE user_id = ? ORDER BY ${sortBy} ${sortOrder}`,
             userId
         );
         return trips;
@@ -204,6 +204,34 @@ export const updateTripPlace = async (tripId: number, placeId: string, dayNumber
     } catch (error) {
         console.error("❌ Error updating trip place: ", error);
         throw error;
+    }
+};
+
+export const searchTrips = async (searchTerm: string, sortBy: 'created_at' | 'start_date' | 'name' | 'total_budget' = 'created_at', sortOrder: 'ASC' | 'DESC' = 'DESC') => {
+    const db = await databaseManager.getConnection();
+    try {
+        const trips = await db.getAllAsync(
+            `SELECT * FROM trips WHERE name LIKE ? OR destination LIKE ? OR description LIKE ? ORDER BY ${sortBy} ${sortOrder}`,
+            `%${searchTerm}%`, `%${searchTerm}%`, `%${searchTerm}%`
+        );
+        return trips;
+    } catch (error) {
+        console.error("❌ Error searching trips: ", error);
+        return [];
+    }
+};
+
+export const getTripsByStatus = async (status: string, sortBy: 'created_at' | 'start_date' | 'name' | 'total_budget' = 'created_at', sortOrder: 'ASC' | 'DESC' = 'DESC') => {
+    const db = await databaseManager.getConnection();
+    try {
+        const trips = await db.getAllAsync(
+            `SELECT * FROM trips WHERE status = ? ORDER BY ${sortBy} ${sortOrder}`,
+            status
+        );
+        return trips;
+    } catch (error) {
+        console.error("❌ Error fetching trips by status: ", error);
+        return [];
     }
 };
 
