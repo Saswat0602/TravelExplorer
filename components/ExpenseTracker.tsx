@@ -29,12 +29,14 @@ interface ExpenseTrackerProps {
     tripId: number;
     tripName: string;
     onExpenseAdded?: () => void;
+    disableFlatList?: boolean; // Add prop to disable internal FlatList
 }
 
 export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
     tripId,
     tripName,
     onExpenseAdded,
+    disableFlatList = false,
 }) => {
     const theme = useTheme();
     const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -532,23 +534,45 @@ export const ExpenseTracker: React.FC<ExpenseTrackerProps> = ({
                 <Text style={[styles.sectionTitle, { color: theme.text }]}>
                     Recent Expenses ({expenses.length})
                 </Text>
-                <FlatList
-                    data={expenses}
-                    renderItem={renderExpenseItem}
-                    keyExtractor={(item) => item.id.toString()}
-                    showsVerticalScrollIndicator={false}
-                    ListEmptyComponent={
-                        <View style={styles.emptyContainer}>
-                            <Ionicons name="receipt-outline" size={64} color={theme.textSecondary} />
-                            <Text style={[styles.emptyTitle, { color: theme.text }]}>
-                                No expenses yet
-                            </Text>
-                            <Text style={[styles.emptyMessage, { color: theme.textSecondary }]}>
-                                Start tracking your trip expenses
-                            </Text>
-                        </View>
-                    }
-                />
+                {disableFlatList ? (
+                    <View>
+                        {expenses.length === 0 ? (
+                            <View style={styles.emptyContainer}>
+                                <Ionicons name="receipt-outline" size={64} color={theme.textSecondary} />
+                                <Text style={[styles.emptyTitle, { color: theme.text }]}>
+                                    No expenses yet
+                                </Text>
+                                <Text style={[styles.emptyMessage, { color: theme.textSecondary }]}>
+                                    Start tracking your trip expenses
+                                </Text>
+                            </View>
+                        ) : (
+                            expenses.map((expense) => (
+                                <View key={expense.id}>
+                                    {renderExpenseItem({ item: expense, index: expenses.indexOf(expense) })}
+                                </View>
+                            ))
+                        )}
+                    </View>
+                ) : (
+                    <FlatList
+                        data={expenses}
+                        renderItem={renderExpenseItem}
+                        keyExtractor={(item) => item.id.toString()}
+                        showsVerticalScrollIndicator={false}
+                        ListEmptyComponent={
+                            <View style={styles.emptyContainer}>
+                                <Ionicons name="receipt-outline" size={64} color={theme.textSecondary} />
+                                <Text style={[styles.emptyTitle, { color: theme.text }]}>
+                                    No expenses yet
+                                </Text>
+                                <Text style={[styles.emptyMessage, { color: theme.textSecondary }]}>
+                                    Start tracking your trip expenses
+                                </Text>
+                            </View>
+                        }
+                    />
+                )}
             </View>
 
             {/* Modals */}

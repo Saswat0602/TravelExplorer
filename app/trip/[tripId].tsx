@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
+    FlatList,
     Modal,
-    ScrollView,
     StyleSheet,
     Text,
     TouchableOpacity,
@@ -98,6 +98,25 @@ export default function TripDetailsScreen() {
         return 'help-circle-outline';
     }
   };
+
+  // Get current tab content for FlatList
+  const getCurrentTabContent = () => {
+    switch (activeTab) {
+      case 'overview':
+        return renderOverview();
+      case 'itinerary':
+        return renderItinerary();
+      case 'expenses':
+        return renderExpenses();
+      case 'calendar':
+        return renderCalendar();
+      default:
+        return renderOverview();
+    }
+  };
+
+  // Create data for FlatList (single item containing the tab content)
+  const flatListData = [{ id: 'tab-content', content: getCurrentTabContent() }];
 
   const renderOverview = () => (
     <View style={styles.tabContent}>
@@ -340,6 +359,7 @@ export default function TripDetailsScreen() {
         tripId={trip.id}
         tripName={trip.name}
         onExpenseAdded={loadTripDetails}
+        disableFlatList={true}
       />
     </View>
   );
@@ -379,6 +399,7 @@ export default function TripDetailsScreen() {
           onEventPress={(event) => {
             console.log('Timeline event pressed:', event);
           }}
+          disableFlatList={true}
         />
 
         {/* Reminder Manager */}
@@ -401,8 +422,8 @@ export default function TripDetailsScreen() {
   const renderStatusModal = () => (
     <Modal visible={showStatusModal} transparent animationType="slide">
       <View style={styles.modalOverlay}>
-        <View style={[styles.modalContent, { backgroundColor: theme.card }]}>
-          <Text style={[styles.modalTitle, { color: theme.text }]}>Update Trip Status</Text>
+        <View style={styles.modalContent}>
+          <Text style={styles.modalTitle}>Update Trip Status</Text>
           
           <View style={styles.statusOptions}>
             {[
@@ -427,14 +448,14 @@ export default function TripDetailsScreen() {
                       size={20} 
                       color={getStatusColor(status.key)} 
                     />
-                    <Text style={[styles.statusOptionLabel, { color: theme.text }]}>
+                    <Text style={styles.statusOptionLabel}>
                       {status.label}
                     </Text>
                     {trip?.status === status.key && (
-                      <Ionicons name="checkmark" size={20} color={theme.tint} />
+                      <Ionicons name="checkmark-circle" size={20} color="#007AFF" />
                     )}
                   </View>
-                  <Text style={[styles.statusOptionDescription, { color: theme.textSecondary }]}>
+                  <Text style={styles.statusOptionDescription}>
                     {status.description}
                   </Text>
                 </View>
@@ -443,10 +464,10 @@ export default function TripDetailsScreen() {
           </View>
           
           <TouchableOpacity
-            style={[styles.modalButton, { backgroundColor: theme.tint }]}
+            style={styles.modalButton}
             onPress={() => setShowStatusModal(false)}
           >
-            <Text style={styles.modalButtonText}>Cancel</Text>
+            <Text style={styles.modalButtonText}>Close</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -739,20 +760,27 @@ const styles = StyleSheet.create({
     },
     modalOverlay: {
       flex: 1,
-      backgroundColor: 'rgba(0, 0, 0, 0.5)',
+      backgroundColor: 'rgba(0, 0, 0, 0.6)',
       justifyContent: 'flex-end',
     },
     modalContent: {
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
-      padding: 20,
+      padding: 24,
       maxHeight: '80%',
+      backgroundColor: '#FFFFFF',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: -2 },
+      shadowOpacity: 0.25,
+      shadowRadius: 10,
+      elevation: 10,
     },
     modalTitle: {
-      fontSize: 20,
+      fontSize: 22,
       fontWeight: 'bold',
-      marginBottom: 20,
+      marginBottom: 24,
       textAlign: 'center',
+      color: '#1A1A1A',
     },
     statusOptions: {
       marginBottom: 20,
@@ -762,9 +790,10 @@ const styles = StyleSheet.create({
       borderRadius: 12,
       marginBottom: 12,
       padding: 16,
+      backgroundColor: '#FFFFFF',
     },
     selectedStatusOption: {
-      backgroundColor: theme.tint + '10',
+      backgroundColor: '#E3F2FD',
     },
     statusOptionContent: {
       flex: 1,
@@ -772,22 +801,26 @@ const styles = StyleSheet.create({
     statusOptionHeader: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginBottom: 4,
+      marginBottom: 6,
     },
     statusOptionLabel: {
       fontSize: 16,
       fontWeight: '600',
       marginLeft: 12,
       flex: 1,
+      color: '#1A1A1A',
     },
     statusOptionDescription: {
       fontSize: 14,
       marginLeft: 32,
+      color: '#666666',
     },
     modalButton: {
       paddingVertical: 16,
       borderRadius: 12,
       alignItems: 'center',
+      backgroundColor: '#007AFF',
+      marginTop: 8,
     },
     modalButtonText: {
       color: '#FFFFFF',
@@ -867,12 +900,13 @@ const styles = StyleSheet.create({
         </TouchableOpacity>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false}>
-        {activeTab === 'overview' && renderOverview()}
-        {activeTab === 'itinerary' && renderItinerary()}
-        {activeTab === 'expenses' && renderExpenses()}
-        {activeTab === 'calendar' && renderCalendar()}
-      </ScrollView>
+      <FlatList
+        data={flatListData}
+        renderItem={({ item }) => item.content}
+        keyExtractor={(item) => item.id}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ flexGrow: 1 }}
+      />
       
       {renderStatusModal()}
     </View>

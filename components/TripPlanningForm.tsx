@@ -211,6 +211,12 @@ export const TripPlanningForm: React.FC<TripPlanningFormProps> = ({
     inputHalf: {
       flex: 1,
     },
+    inputLabel: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: '#333333',
+      marginBottom: 6,
+    },
     dateButton: {
       borderWidth: 1,
       borderColor: '#E0E0E0',
@@ -387,23 +393,27 @@ export const TripPlanningForm: React.FC<TripPlanningFormProps> = ({
               <Text style={styles.sectionTitle}>Trip Details *</Text>
               <View style={styles.inputRow}>
                 <View style={styles.inputHalf}>
+                  <Text style={styles.inputLabel}>Duration (Days)</Text>
                   <TextInput
                     style={styles.input}
-                    placeholder="Days"
-                    placeholderTextColor={theme.textSecondary}
+                    placeholder="Enter days"
+                    placeholderTextColor="#999999"
                     value={duration}
                     onChangeText={setDuration}
                     keyboardType="numeric"
+                    maxLength={2}
                   />
                 </View>
                 <View style={styles.inputHalf}>
+                  <Text style={styles.inputLabel}>Number of People</Text>
                   <TextInput
                     style={styles.input}
-                    placeholder="People"
-                    placeholderTextColor={theme.textSecondary}
+                    placeholder="Enter people"
+                    placeholderTextColor="#999999"
                     value={people}
                     onChangeText={setPeople}
                     keyboardType="numeric"
+                    maxLength={2}
                   />
                 </View>
               </View>

@@ -39,8 +39,13 @@ class DatabaseManager {
 
   private async testConnection(db: SQLite.SQLiteDatabase): Promise<void> {
     try {
-      await db.getAllAsync("SELECT 1");
+      // Simple test query
+      const result = await db.getAllAsync("SELECT 1 as test");
+      if (!result || result.length === 0) {
+        throw new Error('Database test query returned no results');
+      }
     } catch (error) {
+      console.error('❌ Database connection test failed:', error);
       throw new Error(`Database connection test failed: ${error}`);
     }
   }

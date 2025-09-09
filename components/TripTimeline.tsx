@@ -22,11 +22,13 @@ interface TripTimelineProps {
         description?: string;
     };
     onEventPress?: (event: TimelineEvent) => void;
+    disableFlatList?: boolean; // Add prop to disable internal FlatList
 }
 
 export const TripTimeline: React.FC<TripTimelineProps> = ({
     trip,
     onEventPress,
+    disableFlatList = false,
 }) => {
     const theme = useTheme();
     const [timeline, setTimeline] = useState<TripTimelineType | null>(null);
@@ -291,13 +293,23 @@ export const TripTimeline: React.FC<TripTimelineProps> = ({
                 </Text>
             </View>
 
-            <FlatList
-                data={timeline.events}
-                renderItem={renderTimelineEvent}
-                keyExtractor={(item) => item.id}
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.eventsList}
-            />
+            {disableFlatList ? (
+                <View style={styles.eventsList}>
+                    {timeline.events.map((event) => (
+                        <View key={event.id}>
+                            {renderTimelineEvent({ item: event, index: timeline.events.indexOf(event) })}
+                        </View>
+                    ))}
+                </View>
+            ) : (
+                <FlatList
+                    data={timeline.events}
+                    renderItem={renderTimelineEvent}
+                    keyExtractor={(item) => item.id}
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={styles.eventsList}
+                />
+            )}
         </View>
     );
 };
