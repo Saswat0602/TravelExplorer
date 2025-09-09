@@ -257,13 +257,6 @@ export default function PlaceDetailScreen() {
           
           <TouchableOpacity
             style={styles.headerButton}
-            onPress={() => setShowMap(!showMap)}
-          >
-            <Ionicons name="map-outline" size={24} color={theme.text} />
-          </TouchableOpacity>
-          
-          <TouchableOpacity
-            style={styles.headerButton}
             onPress={handleShare}
           >
             <Ionicons name="share-outline" size={24} color={theme.text} />
@@ -273,9 +266,6 @@ export default function PlaceDetailScreen() {
 
       <ScrollView
         style={styles.scrollView}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-        }
         showsVerticalScrollIndicator={false}
       >
         {/* Hero Image */}

@@ -18,9 +18,20 @@ class DatabaseManager {
     try {
       console.log('🔧 Initializing database connection...');
       
+      // Close any existing connection first
+      if (this.connection) {
+        try {
+          await this.connection.db.closeAsync();
+        } catch (closeError) {
+          console.log('⚠️ Error closing existing connection:', closeError);
+        }
+        this.connection = null;
+      }
+      
+      // Create new database connection
       const db = await SQLite.openDatabaseAsync(dbname);
       
-      // Test the connection
+      // Test the connection with a simple query
       await this.testConnection(db);
       
       this.connection = {
@@ -33,6 +44,7 @@ class DatabaseManager {
       console.log('✅ Database connection established successfully');
     } catch (error) {
       console.error('❌ Database initialization failed:', error);
+      this.connection = null;
       throw new Error(`Failed to initialize database: ${error}`);
     }
   }
