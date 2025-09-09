@@ -16,14 +16,24 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   assetBundlePatterns: ['**/*'],
   ios: {
     supportsTablet: true,
-    bundleIdentifier: 'com.travelexplorer.app'
+    bundleIdentifier: 'com.travelexplorer.app',
+    infoPlist: {
+      NSCalendarsUsageDescription: 'This app needs access to your calendar to sync your travel trips and reminders.',
+      NSRemindersUsageDescription: 'This app needs access to your reminders to set up travel notifications.'
+    }
   },
   android: {
     adaptiveIcon: {
       foregroundImage: './assets/images/LOGO.jpg',
       backgroundColor: '#ffffff'
     },
-    package: 'com.travelexplorer.app'
+    package: 'com.travelexplorer.app',
+    permissions: [
+      'android.permission.READ_CALENDAR',
+      'android.permission.WRITE_CALENDAR',
+      'android.permission.RECEIVE_BOOT_COMPLETED',
+      'android.permission.VIBRATE'
+    ]
   },
   web: {
     favicon: './assets/images/LOGO.jpg'

@@ -11,8 +11,11 @@ import {
     TouchableOpacity,
     View
 } from 'react-native';
+import { CalendarSync } from '../../components/CalendarSync';
 import { CustomHeader } from '../../components/CustomHeader';
 import { ExpenseTracker } from '../../components/ExpenseTracker';
+import { ReminderManager } from '../../components/ReminderManager';
+import { TripTimeline } from '../../components/TripTimeline';
 import { getTripById, updateTrip } from '../../database/Repository/tripRepository';
 import { useTheme } from '../../hooks/useThemeColor';
 import { TripPlan } from '../../services/tripPlanningService';
@@ -23,7 +26,7 @@ export default function TripDetailsScreen() {
   const [trip, setTrip] = useState<any>(null);
   const [tripPlan, setTripPlan] = useState<TripPlan | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'overview' | 'itinerary' | 'expenses'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'itinerary' | 'expenses' | 'calendar'>('overview');
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
 
@@ -336,6 +339,60 @@ export default function TripDetailsScreen() {
       />
     </View>
   );
+
+  const renderCalendar = () => {
+    if (!trip) return null;
+    
+    return (
+      <View style={styles.tabContent}>
+        {/* Calendar Sync Component */}
+        <CalendarSync
+          trip={{
+            id: trip.id,
+            name: trip.name,
+            destination: trip.destination,
+            startDate: trip.start_date,
+            endDate: trip.end_date,
+            description: trip.description,
+          }}
+          onSyncComplete={(result) => {
+            if (result.success) {
+              console.log('Trip synced to calendar successfully');
+            }
+          }}
+        />
+
+        {/* Trip Timeline */}
+        <TripTimeline
+          trip={{
+            id: trip.id,
+            name: trip.name,
+            destination: trip.destination,
+            startDate: trip.start_date,
+            endDate: trip.end_date,
+            description: trip.description,
+          }}
+          onEventPress={(event) => {
+            console.log('Timeline event pressed:', event);
+          }}
+        />
+
+        {/* Reminder Manager */}
+        <ReminderManager
+          trip={{
+            id: trip.id,
+            name: trip.name,
+            destination: trip.destination,
+            startDate: trip.start_date,
+            endDate: trip.end_date,
+          }}
+          onReminderCreated={(reminder) => {
+            console.log('Reminder created:', reminder);
+          }}
+        />
+      </View>
+    );
+  };
 
   const renderStatusModal = () => (
     <Modal visible={showStatusModal} transparent animationType="slide">
@@ -793,12 +850,24 @@ const styles = StyleSheet.create({
             Expenses
           </Text>
         </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tab, activeTab === 'calendar' && styles.activeTab]}
+          onPress={() => setActiveTab('calendar')}
+        >
+          <Text style={[
+            styles.tabText,
+            activeTab === 'calendar' ? styles.activeTabText : styles.inactiveTabText
+          ]}>
+            Calendar
+          </Text>
+        </TouchableOpacity>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false}>
         {activeTab === 'overview' && renderOverview()}
         {activeTab === 'itinerary' && renderItinerary()}
         {activeTab === 'expenses' && renderExpenses()}
+        {activeTab === 'calendar' && renderCalendar()}
       </ScrollView>
       
       {renderStatusModal()}

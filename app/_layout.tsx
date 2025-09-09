@@ -6,6 +6,7 @@ import { Provider } from 'react-redux';
 import { databaseService } from '../database';
 import { useAppDispatch } from '../hooks/useAppDispatch';
 import { useAppSelector } from '../hooks/useAppSelector';
+import { calendarService } from '../services/calendarService';
 import { store } from '../store';
 import { setAuthenticated, setLoading, setOnboardingComplete } from '../store/slices/authSlice';
 import { setUser } from '../store/slices/userSlice';
@@ -36,6 +37,10 @@ function RootLayoutNav() {
     try {
       dispatch(setLoading(true));
       await databaseService.init();
+      
+      // Initialize calendar service
+      await calendarService.initialize();
+      
       const existingUser = await databaseService.getUser();
 
       if (existingUser) {
