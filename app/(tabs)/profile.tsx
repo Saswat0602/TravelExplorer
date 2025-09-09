@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Dimensions, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Dimensions, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { CustomHeader } from '../../components/CustomHeader';
 import { ExpenseSummary } from '../../components/ExpenseSummary';
 import { databaseService } from '../../database';
@@ -60,21 +60,30 @@ export default function ProfileScreen() {
 
   const handleClearDatabase = () => {
     Alert.alert(
-      'Clear All Data',
-      'This will permanently delete all your data including user profile, trips, wishlist, and search history. This action cannot be undone.',
+      '🗑️ Clear All Data',
+      'This will permanently delete ALL your data including:\n\n• User profile and settings\n• All trips and itineraries\n• Wishlist and saved places\n• Expense records and categories\n• Search history\n• Weather data\n• App preferences\n\n⚠️ This action cannot be undone!',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Clear All Data',
+          text: 'Clear Everything',
           style: 'destructive',
           onPress: async () => {
             try {
+              setIsLoading(true);
+              console.log('🗑️ Starting data clearing process...');
+              
+              // Clear all database data
               await databaseService.clearAllData();
+              
+              // Clear Redux state
               dispatch(logout());
               dispatch(clearUser());
+              
+              console.log('✅ All data cleared successfully');
+              
               Alert.alert(
-                'Data Cleared',
-                'All data has been cleared successfully. The app will restart.',
+                '✅ Data Cleared Successfully',
+                'All your data has been permanently deleted. The app will restart to the welcome screen.',
                 [
                   {
                     text: 'OK',
@@ -85,9 +94,32 @@ export default function ProfileScreen() {
                 ]
               );
             } catch (error) {
-              console.error('Error clearing database:', error);
-              Alert.alert('Error', 'Failed to clear data. Please try again.');
+              console.error('❌ Error clearing database:', error);
+              Alert.alert(
+                '❌ Error', 
+                'Failed to clear data. Please try again or restart the app.'
+              );
+            } finally {
+              setIsLoading(false);
             }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleLogout = () => {
+    Alert.alert(
+      'Logout',
+      'Are you sure you want to logout?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Logout',
+          onPress: () => {
+            dispatch(logout());
+            dispatch(clearUser());
+            router.replace('/onboarding' as any);
           },
         },
       ]
@@ -109,6 +141,11 @@ export default function ProfileScreen() {
       icon: 'information-circle-outline',
       title: 'About',
       onPress: () => Alert.alert('About', 'Travel Explorer v1.0.0'),
+    },
+    {
+      icon: 'log-out-outline',
+      title: 'Logout',
+      onPress: handleLogout,
     },
     {
       icon: 'trash-outline',
@@ -205,6 +242,7 @@ export default function ProfileScreen() {
               key={index}
               style={[styles.menuItem, { backgroundColor: theme.card }]}
               onPress={item.onPress}
+              disabled={isLoading && item.title === 'Clear All Data'}
             >
               <View style={styles.menuItemLeft}>
                 <Ionicons
@@ -218,10 +256,14 @@ export default function ProfileScreen() {
                     { color: item.destructive ? theme.error : theme.text },
                   ]}
                 >
-                  {item.title}
+                  {isLoading && item.title === 'Clear All Data' ? 'Clearing...' : item.title}
                 </Text>
               </View>
-              <Ionicons name="chevron-forward" size={20} color={theme.textSecondary} />
+              {isLoading && item.title === 'Clear All Data' ? (
+                <ActivityIndicator size="small" color={theme.error} />
+              ) : (
+                <Ionicons name="chevron-forward" size={20} color={theme.textSecondary} />
+              )}
             </TouchableOpacity>
           ))}
         </View>

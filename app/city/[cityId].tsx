@@ -68,7 +68,7 @@ export default function CityScreen() {
   const [weatherData, setWeatherData] = useState<any>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [favoriteLoading, setFavoriteLoading] = useState(false);
-  const [showMapView, setShowMapView] = useState(false);
+  const [showMapView, setShowMapView] = useState(true); // Show map by default
 
   const { currentCity, basicCityInfo, loading, error, fromCache } = useSelector(
     (state: RootState) => state.cityDetails
@@ -111,6 +111,13 @@ export default function CityScreen() {
     }
   }, [localCityData, currentCity, basicCityInfo]);
 
+  // Reload places when city coordinates are available
+  useEffect(() => {
+    if (basicCityInfo?.latitude && basicCityInfo?.longitude) {
+      loadOpenTripPlaces();
+    }
+  }, [basicCityInfo?.latitude, basicCityInfo?.longitude]);
+
   const loadWeatherData = async () => {
     try {
       setWeatherLoading(true);
@@ -148,9 +155,22 @@ export default function CityScreen() {
       dispatch(setPlacesLoading(true));
       dispatch(setPlacesError(null));
       
-      // Get city coordinates from currentCity or use default coordinates
-      const latitude = currentCity?.locationDetails?.coordinates?.split(',')[0] || 28.6139;
-      const longitude = currentCity?.locationDetails?.coordinates?.split(',')[1] || 77.2090;
+      // Get city coordinates from basicCityInfo first, then fallback to other sources
+      const latitude = basicCityInfo?.latitude || 
+                      localCityData?.latitude || 
+                      parseFloat(currentCity?.locationDetails?.coordinates?.split(',')[0]) || 
+                      28.6139;
+      const longitude = basicCityInfo?.longitude || 
+                       localCityData?.longitude || 
+                       parseFloat(currentCity?.locationDetails?.coordinates?.split(',')[1]) || 
+                       77.2090;
+      
+      console.log('🗺️ Loading places for coordinates:', { latitude, longitude });
+      console.log('🗺️ Coordinate sources:', {
+        basicCityInfo: basicCityInfo ? { lat: basicCityInfo.latitude, lon: basicCityInfo.longitude } : 'null',
+        localCityData: localCityData ? { lat: localCityData.latitude, lon: localCityData.longitude } : 'null',
+        currentCity: currentCity?.locationDetails?.coordinates || 'null'
+      });
       
       // Validate coordinates before making API call
       const lat = parseFloat(latitude.toString());
@@ -692,6 +712,19 @@ export default function CityScreen() {
       <TouchableOpacity
         style={[styles.actionButton, styles.secondaryAction]}
         onPress={() => {
+          console.log('🔄 Refreshing map data...');
+          loadOpenTripPlaces();
+        }}
+      >
+        <Ionicons name="refresh" size={20} color={travelTheme.primary} />
+        <Text style={[styles.actionButtonText, { color: travelTheme.primary }]}>
+          Refresh Map
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.actionButton, styles.secondaryAction]}
+        onPress={() => {
           const cityName = localCityData?.name || currentCity?.name || basicCityInfo?.name;
           if (cityName) {
             router.push({
@@ -776,6 +809,7 @@ export default function CityScreen() {
               <Text style={[styles.sectionTitle, { color: travelTheme.textPrimary }]}>
                 City Map & Places
               </Text>
+              {console.log('🗺️ Map should be visible:', showMapView)}
               
               {placesLoading ? (
                 <View style={styles.mapLoadingContainer}>
@@ -783,36 +817,69 @@ export default function CityScreen() {
                   <Text style={styles.mapLoadingText}>Loading map and places...</Text>
                 </View>
               ) : (
-                <PlacesMap
-                  places={openTripPlaces?.map(place => ({
-                    id: place.xid,
-                    name: place.name,
-                    latitude: place.point.lat,
-                    longitude: place.point.lon,
-                    category: place.kinds,
-                    rating: place.rate,
-                    distance: place.dist,
-                  })) || []}
-                  initialRegion={{
-                    latitude: currentCity?.latitude || 
-                             parseFloat(currentCity?.locationDetails?.coordinates?.split(',')[0]) || 
-                             localCityData?.latitude || 
-                             28.6139,
-                    longitude: currentCity?.longitude || 
-                              parseFloat(currentCity?.locationDetails?.coordinates?.split(',')[1]) || 
-                              localCityData?.longitude || 
-                              77.2090,
-                    latitudeDelta: 0.1,
-                    longitudeDelta: 0.1,
-                  }}
-                  onPlacePress={(place) => router.push(`/place/${place.id}`)}
-                  height={300}
-                  showControls={true}
-                  showCityMarker={true}
-                  cityName={localCityData?.name || currentCity?.name || basicCityInfo?.name}
-                />
+                (() => {
+                  const mapLatitude = basicCityInfo?.latitude || 
+                                    localCityData?.latitude || 
+                                    parseFloat(currentCity?.locationDetails?.coordinates?.split(',')[0]) || 
+                                    28.6139;
+                  const mapLongitude = basicCityInfo?.longitude || 
+                                     localCityData?.longitude || 
+                                     parseFloat(currentCity?.locationDetails?.coordinates?.split(',')[1]) || 
+                                     77.2090;
+                  
+                  console.log('🗺️ Map coordinates:', { mapLatitude, mapLongitude });
+                  console.log('🗺️ Places count:', openTripPlaces?.length || 0);
+                  console.log('🗺️ City name:', localCityData?.name || currentCity?.name || basicCityInfo?.name);
+                  
+                  return (
+                    <PlacesMap
+                      places={openTripPlaces?.map(place => ({
+                        id: place.xid,
+                        name: place.name,
+                        latitude: place.point.lat,
+                        longitude: place.point.lon,
+                        category: place.kinds,
+                        rating: place.rate,
+                        distance: place.dist,
+                      })) || []}
+                      initialRegion={{
+                        latitude: mapLatitude,
+                        longitude: mapLongitude,
+                        latitudeDelta: 0.1,
+                        longitudeDelta: 0.1,
+                      }}
+                      onPlacePress={(place) => router.push(`/place/${place.id}`)}
+                      height={300}
+                      showControls={true}
+                      showCityMarker={true}
+                      cityName={localCityData?.name || currentCity?.name || basicCityInfo?.name}
+                    />
+                  );
+                })()
               )}
               
+              {/* Debug info - remove this in production */}
+              {__DEV__ && (
+                <View style={[styles.debugContainer, { backgroundColor: travelTheme.background }]}>
+                  <Text style={[styles.debugTitle, { color: travelTheme.textPrimary }]}>Debug Info</Text>
+                  <Text style={[styles.debugText, { color: travelTheme.textSecondary }]}>
+                    City ID: {cityId}
+                  </Text>
+                  <Text style={[styles.debugText, { color: travelTheme.textSecondary }]}>
+                    Basic Info: {basicCityInfo ? `${basicCityInfo.name}, ${basicCityInfo.country}` : 'null'}
+                  </Text>
+                  <Text style={[styles.debugText, { color: travelTheme.textSecondary }]}>
+                    Coordinates: {basicCityInfo?.latitude}, {basicCityInfo?.longitude}
+                  </Text>
+                  <Text style={[styles.debugText, { color: travelTheme.textSecondary }]}>
+                    Places: {openTripPlaces?.length || 0}
+                  </Text>
+                  <Text style={[styles.debugText, { color: travelTheme.textSecondary }]}>
+                    Loading: {placesLoading ? 'Yes' : 'No'}
+                  </Text>
+                </View>
+              )}
+
               {/* Show message when no places are found */}
               {!placesLoading && openTripPlaces && openTripPlaces.length === 0 && (
                 <View style={styles.noPlacesContainer}>
@@ -1555,6 +1622,25 @@ const styles = StyleSheet.create({
     color: travelTheme.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
+  },
+  debugContainer: {
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 16,
+    borderWidth: 1,
+    borderColor: '#FF6B6B',
+    borderStyle: 'dashed',
+  },
+  debugTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 8,
+    color: '#FF6B6B',
+  },
+  debugText: {
+    fontSize: 12,
+    marginBottom: 4,
+    fontFamily: 'monospace',
   },
   actionButton: {
     flex: 1,

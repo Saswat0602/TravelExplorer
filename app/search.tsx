@@ -2,14 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    FlatList,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from 'react-native';
 import { databaseService } from '../database';
 import { useAppDispatch } from '../hooks/useAppDispatch';
@@ -20,7 +20,7 @@ import { addToSearchHistory, clearSearchResults, setSearchResults } from '../sto
 
 export default function SearchScreen() {
   const params = useLocalSearchParams();
-  const [query, setQuery] = useState(params.initialQuery as string || '');
+  const [query, setQuery] = useState(typeof params.initialQuery === 'string' ? params.initialQuery : '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [recentSearches, setRecentSearches] = useState<Array<{id: number, query: string, cityId?: string}>>([]);

@@ -109,11 +109,15 @@ export default function TripDetailsScreen() {
         </View>
         <View style={styles.summaryRow}>
           <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Duration:</Text>
-          <Text style={[styles.summaryValue, { color: theme.text }]}>{trip?.duration} days</Text>
+          <Text style={[styles.summaryValue, { color: theme.text }]}>
+            {trip?.duration ? `${trip.duration} days` : 'Not specified'}
+          </Text>
         </View>
         <View style={styles.summaryRow}>
           <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>People:</Text>
-          <Text style={[styles.summaryValue, { color: theme.text }]}>{trip?.people}</Text>
+          <Text style={[styles.summaryValue, { color: theme.text }]}>
+            {trip?.people ? `${trip.people} people` : 'Not specified'}
+          </Text>
         </View>
         <View style={styles.summaryRow}>
           <Text style={[styles.summaryLabel, { color: theme.textSecondary }]}>Start Date:</Text>

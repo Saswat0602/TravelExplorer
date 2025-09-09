@@ -3,8 +3,12 @@ import { databaseManager } from '../db';
 export const createTripTable = async () => {
     const db = await databaseManager.getConnection();
     try {
+        // First, drop the table if it exists to ensure clean creation
+        await db.execAsync(`DROP TABLE IF EXISTS trips;`);
+        
+        // Create the table with complete schema
         await db.execAsync(`
-            CREATE TABLE IF NOT EXISTS trips (
+            CREATE TABLE trips (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 user_id INTEGER NOT NULL,
                 name TEXT NOT NULL,
@@ -26,9 +30,11 @@ export const createTripTable = async () => {
                 FOREIGN KEY (user_id) REFERENCES users (id)
             );
         `);
-        console.log("✅ Table 'trips' created successfully");
+        
+        console.log("✅ Table 'trips' created successfully with complete schema");
     } catch (error) {
         console.error("❌ Error creating trips table: ", error);
+        throw error;
     }
 };
 

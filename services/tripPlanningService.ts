@@ -215,7 +215,7 @@ Keep the response focused and practical. No citations needed.`;
           model: 'sonar',
           messages: [{ role: 'user', content: prompt }],
           web_search_options: {
-            search_context_size: 'large',
+            search_context_size: 'high',
           },
         },
         {
@@ -232,13 +232,25 @@ Keep the response focused and practical. No citations needed.`;
       let tripPlan: any;
 
       try {
-        // Extract JSON from the response
+        // Extract JSON from the response - try multiple approaches
+        let jsonString = content;
+        
+        // First, try to find complete JSON object
         const jsonMatch = content.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
-          tripPlan = JSON.parse(jsonMatch[0]);
-        } else {
-          tripPlan = JSON.parse(content);
+          jsonString = jsonMatch[0];
         }
+        
+        // Check if JSON is complete by counting braces
+        const openBraces = (jsonString.match(/\{/g) || []).length;
+        const closeBraces = (jsonString.match(/\}/g) || []).length;
+        
+        if (openBraces !== closeBraces) {
+          console.warn('⚠️ Incomplete JSON detected, using fallback');
+          return createFallbackTripPlan(request);
+        }
+        
+        tripPlan = JSON.parse(jsonString);
 
         // Clean and validate the trip plan
         tripPlan = cleanTripPlanData(tripPlan);
