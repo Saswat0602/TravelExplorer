@@ -8,7 +8,6 @@ import {
     Image,
     Linking,
     Platform,
-    RefreshControl,
     ScrollView,
     Share,
     StyleSheet,
@@ -16,7 +15,6 @@ import {
     TouchableOpacity,
     View
 } from 'react-native';
-import { PlacesMap } from '../../components/PlacesMap';
 import { WeatherForecast } from '../../components/WeatherForecast';
 import { incrementVisitCount, toggleFavoritePlace } from '../../database/Repository/placeRepository';
 import { useAppDispatch } from '../../hooks/useAppDispatch';
@@ -40,12 +38,10 @@ export default function PlaceDetailScreen() {
   const dispatch = useAppDispatch();
   
   const { currentOpenTripPlace, isLoading, error } = useAppSelector((state: any) => state.places);
-  const [refreshing, setRefreshing] = useState(false);
   const [weatherData, setWeatherData] = useState<any>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [isFavorite, setIsFavorite] = useState(false);
   const [nearbyPlaces, setNearbyPlaces] = useState<any[]>([]);
-  const [showMap, setShowMap] = useState(false);
 
   useEffect(() => {
     if (placeId) {
@@ -130,13 +126,6 @@ export default function PlaceDetailScreen() {
     }
   };
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    if (placeId) {
-      await loadPlaceDetails(placeId as string);
-    }
-    setRefreshing(false);
-  };
 
   const handleShare = async () => {
     if (!currentOpenTripPlace) return;
@@ -291,47 +280,6 @@ export default function PlaceDetailScreen() {
           </View>
         )}
 
-        {/* Interactive Map */}
-        {showMap && place.point && (
-          <View style={styles.mapContainer}>
-            <PlacesMap
-              places={[
-                {
-                  id: place.xid,
-                  name: place.name,
-                  latitude: place.point.lat,
-                  longitude: place.point.lon,
-                  category: place.kinds,
-                  rating: place.rate,
-                  address: place.address ? `${place.address.city}, ${place.address.country}` : undefined,
-                  isFavorite: isFavorite,
-                },
-                ...nearbyPlaces.map(p => ({
-                  id: p.xid,
-                  name: p.name,
-                  latitude: p.point.lat,
-                  longitude: p.point.lon,
-                  category: p.kinds,
-                  rating: p.rate,
-                  distance: p.dist,
-                }))
-              ]}
-              initialRegion={{
-                latitude: place.point.lat,
-                longitude: place.point.lon,
-                latitudeDelta: 0.02,
-                longitudeDelta: 0.02,
-              }}
-              selectedPlaceId={place.xid}
-              onPlacePress={(selectedPlace) => {
-                if (selectedPlace.id !== place.xid) {
-                  router.push(`/place/${selectedPlace.id}`);
-                }
-              }}
-              height={250}
-            />
-          </View>
-        )}
 
         {/* Main Content */}
         <View style={styles.content}>
@@ -409,7 +357,6 @@ export default function PlaceDetailScreen() {
                 weatherData={weatherData}
                 title="Local Weather"
                 showAQI={true}
-                onRefresh={loadWeatherData}
                 loading={weatherLoading}
               />
             </View>
@@ -647,17 +594,24 @@ const styles = StyleSheet.create({
   },
   actionButtons: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 8,
     marginBottom: 20,
+    flexWrap: 'wrap',
   },
   actionButton: {
     flex: 1,
+    minWidth: 100,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 12,
+    paddingVertical: 14,
     paddingHorizontal: 16,
-    borderRadius: 8,
+    borderRadius: 12,
+    elevation: 2,
+    shadowColor: 'rgba(0,0,0,0.1)',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
   actionButtonText: {
     color: 'white',
@@ -720,11 +674,6 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 16,
     fontWeight: '600',
-  },
-  mapContainer: {
-    margin: 20,
-    borderRadius: 12,
-    overflow: 'hidden',
   },
   statsContainer: {
     flexDirection: 'row',

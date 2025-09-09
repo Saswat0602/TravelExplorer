@@ -235,10 +235,20 @@ Keep the response focused and practical. No citations needed.`;
         // Extract JSON from the response - try multiple approaches
         let jsonString = content;
         
+        // Remove any markdown code blocks
+        jsonString = jsonString.replace(/```json\s*/g, '').replace(/```\s*/g, '');
+        
         // First, try to find complete JSON object
-        const jsonMatch = content.match(/\{[\s\S]*\}/);
+        const jsonMatch = jsonString.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
           jsonString = jsonMatch[0];
+        }
+        
+        // Remove any leading/trailing text that might interfere
+        const firstBrace = jsonString.indexOf('{');
+        const lastBrace = jsonString.lastIndexOf('}');
+        if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+          jsonString = jsonString.substring(firstBrace, lastBrace + 1);
         }
         
         // Check if JSON is complete by counting braces
@@ -246,11 +256,22 @@ Keep the response focused and practical. No citations needed.`;
         const closeBraces = (jsonString.match(/\}/g) || []).length;
         
         if (openBraces !== closeBraces) {
-          console.warn('⚠️ Incomplete JSON detected, using fallback');
-          return createFallbackTripPlan(request);
+          console.warn('⚠️ Incomplete JSON detected, attempting to fix...');
+          
+          // Try to fix incomplete JSON by adding missing closing braces
+          const missingBraces = openBraces - closeBraces;
+          jsonString += '}'.repeat(missingBraces);
+          
+          // Try parsing again
+          try {
+            tripPlan = JSON.parse(jsonString);
+          } catch (fixError) {
+            console.warn('⚠️ Could not fix JSON, using fallback');
+            return createFallbackTripPlan(request);
+          }
+        } else {
+          tripPlan = JSON.parse(jsonString);
         }
-        
-        tripPlan = JSON.parse(jsonString);
 
         // Clean and validate the trip plan
         tripPlan = cleanTripPlanData(tripPlan);

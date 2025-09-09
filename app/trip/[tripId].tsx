@@ -4,8 +4,8 @@ import { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
+    FlatList,
     Modal,
-    ScrollView,
     StyleSheet,
     Text,
     TouchableOpacity,
@@ -522,53 +522,56 @@ export default function TripDetailsScreen() {
     );
   }
 
+  const renderTabContent = ({ item }: { item: any }) => {
+    return item.content;
+  };
+
   return (
     <View style={styles.container}>
       <CustomHeader title={trip.name} />
       
-      <ScrollView
+      <View style={styles.tabs}>
+        <TouchableOpacity
+          style={[styles.tab, activeTab === 'overview' && styles.activeTab]}
+          onPress={() => setActiveTab('overview')}
+        >
+          <Text style={[styles.tabText, activeTab === 'overview' ? styles.activeTabText : styles.inactiveTabText]}>
+            Overview
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tab, activeTab === 'itinerary' && styles.activeTab]}
+          onPress={() => setActiveTab('itinerary')}
+        >
+          <Text style={[styles.tabText, activeTab === 'itinerary' ? styles.activeTabText : styles.inactiveTabText]}>
+            Itinerary
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tab, activeTab === 'expenses' && styles.activeTab]}
+          onPress={() => setActiveTab('expenses')}
+        >
+          <Text style={[styles.tabText, activeTab === 'expenses' ? styles.activeTabText : styles.inactiveTabText]}>
+            Expenses
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tab, activeTab === 'calendar' && styles.activeTab]}
+          onPress={() => setActiveTab('calendar')}
+        >
+          <Text style={[styles.tabText, activeTab === 'calendar' ? styles.activeTabText : styles.inactiveTabText]}>
+            Calendar
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      <FlatList
+        data={flatListData}
+        renderItem={renderTabContent}
+        keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ flexGrow: 1 }}
-      >
-        <View style={styles.tabs}>
-          <TouchableOpacity
-            style={[styles.tab, activeTab === 'overview' && styles.activeTab]}
-            onPress={() => setActiveTab('overview')}
-          >
-            <Text style={[styles.tabText, activeTab === 'overview' ? styles.activeTabText : styles.inactiveTabText]}>
-              Overview
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.tab, activeTab === 'itinerary' && styles.activeTab]}
-            onPress={() => setActiveTab('itinerary')}
-          >
-            <Text style={[styles.tabText, activeTab === 'itinerary' ? styles.activeTabText : styles.inactiveTabText]}>
-              Itinerary
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.tab, activeTab === 'expenses' && styles.activeTab]}
-            onPress={() => setActiveTab('expenses')}
-          >
-            <Text style={[styles.tabText, activeTab === 'expenses' ? styles.activeTabText : styles.inactiveTabText]}>
-              Expenses
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.tab, activeTab === 'calendar' && styles.activeTab]}
-            onPress={() => setActiveTab('calendar')}
-          >
-            <Text style={[styles.tabText, activeTab === 'calendar' ? styles.activeTabText : styles.inactiveTabText]}>
-              Calendar
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.tabContent}>
-          {getCurrentTabContent()}
-        </View>
-      </ScrollView>
+      />
       
       {renderStatusModal()}
     </View>

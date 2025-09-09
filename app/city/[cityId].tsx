@@ -3,22 +3,22 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
-    ActivityIndicator,
-    Animated,
-    Dimensions,
-    FlatList,
-    Image,
-    Linking,
-    Modal,
-    Platform,
-    RefreshControl,
-    ScrollView,
-    Share,
-    StatusBar,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Animated,
+  Dimensions,
+  FlatList,
+  Image,
+  Linking,
+  Modal,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  Share,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 import { useSelector } from 'react-redux';
 import CityDetailsSkeleton from '../../components/CityDetailsSkeleton';
@@ -158,18 +158,18 @@ export default function CityScreen() {
       // Get city coordinates from basicCityInfo first, then fallback to other sources
       const latitude = basicCityInfo?.latitude || 
                       localCityData?.latitude || 
-                      parseFloat(currentCity?.locationDetails?.coordinates?.split(',')[0]) || 
+                      parseFloat((currentCity as any)?.locationDetails?.coordinates?.split(',')[0]) || 
                       28.6139;
       const longitude = basicCityInfo?.longitude || 
                        localCityData?.longitude || 
-                       parseFloat(currentCity?.locationDetails?.coordinates?.split(',')[1]) || 
+                       parseFloat((currentCity as any)?.locationDetails?.coordinates?.split(',')[1]) || 
                        77.2090;
       
       console.log('🗺️ Loading places for coordinates:', { latitude, longitude });
       console.log('🗺️ Coordinate sources:', {
         basicCityInfo: basicCityInfo ? { lat: basicCityInfo.latitude, lon: basicCityInfo.longitude } : 'null',
         localCityData: localCityData ? { lat: localCityData.latitude, lon: localCityData.longitude } : 'null',
-        currentCity: currentCity?.locationDetails?.coordinates || 'null'
+        currentCity: (currentCity as any)?.locationDetails?.coordinates || 'null'
       });
       
       // Validate coordinates before making API call
@@ -266,8 +266,8 @@ export default function CityScreen() {
   };
 
   const openMap = () => {
-    if (currentCity?.locationDetails.coordinates) {
-      const coords = currentCity.locationDetails.coordinates;
+    if ((currentCity as any)?.locationDetails?.coordinates) {
+      const coords = (currentCity as any).locationDetails.coordinates;
       const url = Platform.OS === 'ios'
         ? `maps://?q=${coords}`
         : `geo:${coords}`;
@@ -303,7 +303,7 @@ export default function CityScreen() {
       ]}>
         <Image
           source={{
-            uri: currentCity?.heroImages?.[0] ||
+            uri: (currentCity as any)?.heroImages?.[0] ||
               'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=1200&h=800&fit=crop&q=80'
           }}
           style={styles.heroImage}
@@ -369,7 +369,7 @@ export default function CityScreen() {
           <View style={styles.statItem}>
             <Ionicons name="thermometer" size={14} color="rgba(255,255,255,0.8)" />
             <Text style={styles.statText}>
-              {currentCity?.weatherInfo?.bestWeatherMonths?.[0] || 'Year-round'}
+              {(currentCity as any)?.weatherInfo?.bestWeatherMonths?.[0] || 'Year-round'}
             </Text>
           </View>
         </View>
@@ -394,13 +394,13 @@ export default function CityScreen() {
   const renderOverviewCard = () => (
     <View style={styles.card}>
       <Text style={styles.cardTitle}>About {currentCity?.name}</Text>
-      <Text style={styles.description}>{currentCity?.detailedDescription}</Text>
+      <Text style={styles.description}>{(currentCity as any)?.detailedDescription || 'Discover the beauty and culture of this amazing destination.'}</Text>
 
-      {currentCity?.highlights && currentCity.highlights.length > 0 && (
+      {(currentCity as any)?.highlights && (currentCity as any).highlights.length > 0 && (
         <View style={styles.highlightsContainer}>
           <Text style={styles.sectionSubtitle}>Top Highlights</Text>
           <View style={styles.highlightsList}>
-            {currentCity.highlights.slice(0, 5).map((highlight: string, index: number) => (
+            {(currentCity as any).highlights.slice(0, 5).map((highlight: string, index: number) => (
               <View key={index} style={styles.highlightChip}>
                 <Ionicons name="checkmark-circle" size={16} color={travelTheme.success} />
                 <Text style={styles.highlightText}>{highlight}</Text>
@@ -443,10 +443,10 @@ export default function CityScreen() {
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.attractionsScroll}>
-        {currentCity?.topAttractions?.slice(0, 5).map((attraction: any, index: number) => (
+        {((currentCity as any)?.topAttractions || (currentCity as any)?.attractions || []).slice(0, 5).map((attraction: any, index: number) => (
           <TouchableOpacity key={index} style={styles.attractionCard}>
             <Image
-              source={{ uri: currentCity?.heroImages?.[index % (currentCity?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
+              source={{ uri: (currentCity as any)?.heroImages?.[index % ((currentCity as any)?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
               style={styles.attractionImage}
               resizeMode="cover"
             />
@@ -457,15 +457,15 @@ export default function CityScreen() {
             <View style={styles.attractionInfo}>
               <View style={styles.attractionRating}>
                 <Ionicons name="star" size={12} color="#FFD700" />
-                <Text style={styles.ratingText}>{attraction.rating}</Text>
+                <Text style={styles.ratingText}>{attraction.rating || '4.5'}</Text>
               </View>
               <Text style={styles.attractionName} numberOfLines={2}>
                 {attraction.name}
               </Text>
-              <Text style={styles.attractionCategory}>{attraction.category}</Text>
+              <Text style={styles.attractionCategory}>{attraction.category || 'Attraction'}</Text>
               <View style={styles.attractionMeta}>
-                <Text style={styles.attractionTime}>{attraction.estimatedTime}</Text>
-                <Text style={styles.attractionFee}>{attraction.entryFee}</Text>
+                <Text style={styles.attractionTime}>{attraction.estimatedTime || '2-3 hours'}</Text>
+                <Text style={styles.attractionFee}>{attraction.entryFee || 'Free'}</Text>
               </View>
             </View>
           </TouchableOpacity>
@@ -544,10 +544,10 @@ export default function CityScreen() {
       </View>
 
       <View style={styles.cuisineGrid}>
-        {currentCity?.localCuisine?.slice(0, 4).map((dish: any, index: number) => (
+        {((currentCity as any)?.localCuisine || []).slice(0, 4).map((dish: any, index: number) => (
           <View key={index} style={styles.cuisineCard}>
             <Image
-              source={{ uri: currentCity?.heroImages?.[index % (currentCity?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
+              source={{ uri: (currentCity as any)?.heroImages?.[index % ((currentCity as any)?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
               style={styles.cuisineImage}
               resizeMode="cover"
             />
@@ -579,10 +579,10 @@ export default function CityScreen() {
       </View>
 
       <View style={styles.viewpointsGrid}>
-        {currentCity?.scenicViewpoints?.slice(0, 4).map((viewpoint: any, index: number) => (
+        {((currentCity as any)?.scenicViewpoints || []).slice(0, 4).map((viewpoint: any, index: number) => (
           <View key={index} style={styles.viewpointCard}>
             <Image
-              source={{ uri: currentCity?.heroImages?.[index % (currentCity?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
+              source={{ uri: (currentCity as any)?.heroImages?.[index % ((currentCity as any)?.heroImages?.length || 1)] || 'https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=400&h=300&fit=crop&q=80' }}
               style={styles.viewpointImage}
               resizeMode="cover"
             />
@@ -609,7 +609,7 @@ export default function CityScreen() {
       </View>
 
       <FlatList
-        data={[...currentCity?.heroImages || [], ...currentCity?.imageUrls || []]}
+        data={[...(currentCity as any)?.heroImages || [], ...(currentCity as any)?.imageUrls || []]}
         horizontal
         showsHorizontalScrollIndicator={false}
         snapToInterval={width * 0.8}
@@ -633,7 +633,7 @@ export default function CityScreen() {
       />
 
       <View style={styles.galleryIndicators}>
-        {[...currentCity?.heroImages || [], ...currentCity?.imageUrls || []].map((_, index) => (
+        {[...(currentCity as any)?.heroImages || [], ...(currentCity as any)?.imageUrls || []].map((_, index) => (
           <View
             key={index}
             style={[
@@ -656,7 +656,7 @@ export default function CityScreen() {
       </View>
 
       <View style={styles.tipsContainer}>
-        {currentCity?.travelTips?.planning?.slice(0, 2).map((tip: string, index: number) => (
+        {((currentCity as any)?.travelTips?.planning || []).slice(0, 2).map((tip: string, index: number) => (
           <View key={`planning-${index}`} style={styles.tipItem}>
             <View style={styles.tipIcon}>
               <Ionicons name="calendar" size={16} color={travelTheme.success} />
@@ -664,7 +664,7 @@ export default function CityScreen() {
             <Text style={styles.tipText}>{tip}</Text>
           </View>
         ))}
-        {currentCity?.travelTips?.cultural?.slice(0, 2).map((tip: string, index: number) => (
+        {((currentCity as any)?.travelTips?.cultural || []).slice(0, 2).map((tip: string, index: number) => (
           <View key={`cultural-${index}`} style={styles.tipItem}>
             <View style={styles.tipIcon}>
               <Ionicons name="people" size={16} color={travelTheme.accent} />
@@ -672,7 +672,7 @@ export default function CityScreen() {
             <Text style={styles.tipText}>{tip}</Text>
           </View>
         ))}
-        {currentCity?.travelTips?.safety?.slice(0, 1).map((tip: string, index: number) => (
+        {((currentCity as any)?.travelTips?.safety || []).slice(0, 1).map((tip: string, index: number) => (
           <View key={`safety-${index}`} style={styles.tipItem}>
             <View style={styles.tipIcon}>
               <Ionicons name="shield-checkmark" size={16} color={travelTheme.warning} />
@@ -709,18 +709,6 @@ export default function CityScreen() {
         </Text>
       </TouchableOpacity>
 
-      <TouchableOpacity
-        style={[styles.actionButton, styles.secondaryAction]}
-        onPress={() => {
-          console.log('🔄 Refreshing map data...');
-          loadOpenTripPlaces();
-        }}
-      >
-        <Ionicons name="refresh" size={20} color={travelTheme.primary} />
-        <Text style={[styles.actionButtonText, { color: travelTheme.primary }]}>
-          Refresh Map
-        </Text>
-      </TouchableOpacity>
 
       <TouchableOpacity
         style={[styles.actionButton, styles.secondaryAction]}
@@ -809,7 +797,6 @@ export default function CityScreen() {
               <Text style={[styles.sectionTitle, { color: travelTheme.textPrimary }]}>
                 City Map & Places
               </Text>
-              {console.log('🗺️ Map should be visible:', showMapView)}
               
               {placesLoading ? (
                 <View style={styles.mapLoadingContainer}>
@@ -820,11 +807,11 @@ export default function CityScreen() {
                 (() => {
                   const mapLatitude = basicCityInfo?.latitude || 
                                     localCityData?.latitude || 
-                                    parseFloat(currentCity?.locationDetails?.coordinates?.split(',')[0]) || 
+                                    parseFloat((currentCity as any)?.locationDetails?.coordinates?.split(',')[0]) || 
                                     28.6139;
                   const mapLongitude = basicCityInfo?.longitude || 
                                      localCityData?.longitude || 
-                                     parseFloat(currentCity?.locationDetails?.coordinates?.split(',')[1]) || 
+                                     parseFloat((currentCity as any)?.locationDetails?.coordinates?.split(',')[1]) || 
                                      77.2090;
                   
                   console.log('🗺️ Map coordinates:', { mapLatitude, mapLongitude });
@@ -832,28 +819,54 @@ export default function CityScreen() {
                   console.log('🗺️ City name:', localCityData?.name || currentCity?.name || basicCityInfo?.name);
                   
                   return (
-                    <PlacesMap
-                      places={openTripPlaces?.map(place => ({
-                        id: place.xid,
-                        name: place.name,
-                        latitude: place.point.lat,
-                        longitude: place.point.lon,
-                        category: place.kinds,
-                        rating: place.rate,
-                        distance: place.dist,
-                      })) || []}
-                      initialRegion={{
-                        latitude: mapLatitude,
-                        longitude: mapLongitude,
-                        latitudeDelta: 0.1,
-                        longitudeDelta: 0.1,
-                      }}
-                      onPlacePress={(place) => router.push(`/place/${place.id}`)}
-                      height={300}
-                      showControls={true}
-                      showCityMarker={true}
-                      cityName={localCityData?.name || currentCity?.name || basicCityInfo?.name}
-                    />
+                    <View style={styles.mapWrapper}>
+                      <PlacesMap
+                        places={openTripPlaces?.map(place => ({
+                          id: place.xid,
+                          name: place.name,
+                          latitude: place.point.lat,
+                          longitude: place.point.lon,
+                          category: place.kinds,
+                          rating: place.rate,
+                          distance: place.dist,
+                        })) || []}
+                        initialRegion={{
+                          latitude: mapLatitude,
+                          longitude: mapLongitude,
+                          latitudeDelta: 0.05,
+                          longitudeDelta: 0.05,
+                        }}
+                        onPlacePress={(place) => router.push(`/place/${place.id}`)}
+                        height={350}
+                        showControls={true}
+                        showCityMarker={true}
+                        cityName={localCityData?.name || currentCity?.name || basicCityInfo?.name}
+                      />
+                      
+                      {/* Popular Places Info */}
+                      {openTripPlaces && openTripPlaces.length > 0 && (
+                        <View style={styles.placesInfoContainer}>
+                          <Text style={styles.placesInfoTitle}>
+                            Found {openTripPlaces.length} places nearby
+                          </Text>
+                          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.placesInfoScroll}>
+                            {openTripPlaces.slice(0, 5).map((place, index) => (
+                              <View key={place.xid} style={styles.placeInfoCard}>
+                                <Text style={styles.placeInfoName} numberOfLines={1}>
+                                  {place.name}
+                                </Text>
+                                <Text style={styles.placeInfoCoords}>
+                                  {place.point.lat.toFixed(4)}, {place.point.lon.toFixed(4)}
+                                </Text>
+                                <Text style={styles.placeInfoDistance}>
+                                  {(place.dist / 1000).toFixed(1)}km away
+                                </Text>
+                              </View>
+                            ))}
+                          </ScrollView>
+                        </View>
+                      )}
+                    </View>
                   );
                 })()
               )}
@@ -1577,6 +1590,57 @@ const styles = StyleSheet.create({
   },
   mapSection: {
     marginBottom: 40,
+  },
+  mapWrapper: {
+    borderRadius: 12,
+    overflow: 'hidden',
+    elevation: 3,
+    shadowColor: travelTheme.cardShadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 8,
+  },
+  placesInfoContainer: {
+    backgroundColor: travelTheme.surface,
+    padding: 16,
+    borderTopWidth: 1,
+    borderTopColor: travelTheme.border,
+  },
+  placesInfoTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: travelTheme.textPrimary,
+    marginBottom: 12,
+  },
+  placesInfoScroll: {
+    marginHorizontal: -16,
+    paddingHorizontal: 16,
+  },
+  placeInfoCard: {
+    backgroundColor: travelTheme.background,
+    borderRadius: 8,
+    padding: 12,
+    marginRight: 12,
+    minWidth: 140,
+    borderWidth: 1,
+    borderColor: travelTheme.border,
+  },
+  placeInfoName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: travelTheme.textPrimary,
+    marginBottom: 4,
+  },
+  placeInfoCoords: {
+    fontSize: 11,
+    color: travelTheme.textMuted,
+    fontFamily: 'monospace',
+    marginBottom: 2,
+  },
+  placeInfoDistance: {
+    fontSize: 12,
+    color: travelTheme.accent,
+    fontWeight: '500',
   },
   sectionTitle: {
     fontSize: 20,

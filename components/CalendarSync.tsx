@@ -41,6 +41,7 @@ export const CalendarSync: React.FC<CalendarSyncProps> = ({
     const checkCalendarStatus = async () => {
         try {
             const info = await calendarService.getCalendarInfo();
+            console.log('📅 Calendar info:', info);
             setCalendarInfo(info);
         } catch (error) {
             console.error('Error checking calendar status:', error);
@@ -86,7 +87,9 @@ export const CalendarSync: React.FC<CalendarSyncProps> = ({
 
         try {
             setIsLoading(true);
+            console.log('🔄 Starting calendar sync for trip:', trip);
             const result = await calendarService.syncTripToCalendar(trip);
+            console.log('📊 Sync result:', result);
             setSyncResult(result);
             
             if (result.success) {
@@ -95,7 +98,8 @@ export const CalendarSync: React.FC<CalendarSyncProps> = ({
                     `"${trip.name}" has been added to your device calendar with start, end, and booking reminder events.`
                 );
             } else {
-                Alert.alert('Sync Failed', 'Failed to sync trip to calendar. Please try again.');
+                const errorMsg = result.error || 'Unknown error occurred';
+                Alert.alert('Sync Failed', `Failed to sync trip to calendar: ${errorMsg}`);
             }
             
             onSyncComplete?.(result);

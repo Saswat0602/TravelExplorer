@@ -63,24 +63,43 @@ class CalendarService {
       const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
       const existingCalendar = calendars.find(cal => 
         cal.title === 'Travel Explorer' || 
-        cal.title === 'Travel Trips'
+        cal.title === 'Travel Trips' ||
+        cal.title?.toLowerCase().includes('travel')
       );
 
       if (existingCalendar) {
+        console.log('✅ Found existing Travel Explorer calendar:', existingCalendar.title);
         return existingCalendar.id;
       }
 
       // Create new calendar if not found
       let defaultCalendar;
       
-      if (Platform.OS === 'ios') {
-        // iOS: Use getDefaultCalendarAsync
-        defaultCalendar = await Calendar.getDefaultCalendarAsync();
-      } else {
-        // Android: Use the first available calendar or create without source
-        const availableCalendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
-        if (availableCalendars.length > 0) {
-          defaultCalendar = availableCalendars[0];
+      try {
+        if (Platform.OS === 'ios') {
+          // iOS: Use getDefaultCalendarAsync
+          defaultCalendar = await Calendar.getDefaultCalendarAsync();
+        } else {
+          // Android: Use the first available calendar or create without source
+          const availableCalendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
+          if (availableCalendars.length > 0) {
+            defaultCalendar = availableCalendars[0];
+          }
+        }
+
+        if (defaultCalendar) {
+          const newCalendar = await Calendar.createCalendarAsync({
+            title: 'Travel Explorer',
+            color: '#2E86AB',
+            entityType: Calendar.EntityTypes.EVENT,
+            sourceId: defaultCalendar.source.id,
+            source: defaultCalendar.source,
+            name: 'Travel Explorer Trips',
+            ownerAccount: 'personal',
+            accessLevel: Calendar.CalendarAccessLevel.OWNER,
+          });
+          console.log('✅ Created new Travel Explorer calendar:', newCalendar);
+          return newCalendar;
         } else {
           // Fallback: create calendar without specific source
           const newCalendar = await Calendar.createCalendarAsync({
@@ -90,33 +109,30 @@ class CalendarService {
             name: 'Travel Explorer Trips',
             accessLevel: Calendar.CalendarAccessLevel.OWNER,
           });
+          console.log('✅ Created new Travel Explorer calendar (no source):', newCalendar);
           return newCalendar;
         }
-      }
-
-      const newCalendar = await Calendar.createCalendarAsync({
-        title: 'Travel Explorer',
-        color: '#2E86AB',
-        entityType: Calendar.EntityTypes.EVENT,
-        sourceId: defaultCalendar.source.id,
-        source: defaultCalendar.source,
-        name: 'Travel Explorer Trips',
-        ownerAccount: 'personal',
-        accessLevel: Calendar.CalendarAccessLevel.OWNER,
-      });
-
-      return newCalendar;
-    } catch (error) {
-      console.error('❌ Error creating calendar:', error);
-      // Fallback: try to use the first available calendar
-      try {
+      } catch (createError) {
+        console.error('❌ Error creating new calendar:', createError);
+        // Try to use default calendar as fallback
         const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
         if (calendars.length > 0) {
           console.log('✅ Using existing calendar as fallback:', calendars[0].title);
           return calendars[0].id;
         }
+        throw createError;
+      }
+    } catch (error) {
+      console.error('❌ Error in getOrCreateTravelCalendar:', error);
+      // Final fallback: try to use the first available calendar
+      try {
+        const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
+        if (calendars.length > 0) {
+          console.log('✅ Using first available calendar as final fallback:', calendars[0].title);
+          return calendars[0].id;
+        }
       } catch (fallbackError) {
-        console.error('❌ Fallback calendar selection failed:', fallbackError);
+        console.error('❌ Final fallback calendar selection failed:', fallbackError);
       }
       throw error;
     }
@@ -124,11 +140,19 @@ class CalendarService {
 
   async createTripEvent(tripEvent: TripCalendarEvent): Promise<string | null> {
     if (!this.isInitialized || !this.calendarId) {
-      console.log('Calendar service not initialized');
+      console.log('❌ Calendar service not initialized or no calendar ID');
       return null;
     }
 
     try {
+      console.log('📅 Creating trip event:', {
+        title: tripEvent.title,
+        startDate: tripEvent.startDate,
+        endDate: tripEvent.endDate,
+        location: tripEvent.location,
+        calendarId: this.calendarId
+      });
+
       const eventId = await Calendar.createEventAsync(this.calendarId, {
         title: tripEvent.title,
         startDate: tripEvent.startDate,
@@ -139,10 +163,25 @@ class CalendarService {
         alarms: tripEvent.alarms || this.getDefaultAlarms(),
       });
 
-      console.log('✅ Trip event created:', eventId);
+      console.log('✅ Trip event created successfully:', eventId);
+      
+      // Verify the event was created by trying to fetch it
+      try {
+        const createdEvent = await Calendar.getEventAsync(eventId);
+        console.log('✅ Event verification successful:', createdEvent.title);
+      } catch (verifyError) {
+        console.warn('⚠️ Could not verify event creation:', verifyError);
+      }
+      
       return eventId;
     } catch (error) {
       console.error('❌ Error creating trip event:', error);
+      console.error('Event details:', {
+        title: tripEvent.title,
+        startDate: tripEvent.startDate,
+        endDate: tripEvent.endDate,
+        calendarId: this.calendarId
+      });
       return null;
     }
   }
@@ -300,20 +339,39 @@ class CalendarService {
     startEventId?: string;
     endEventId?: string;
     reminderEventId?: string;
+    error?: string;
   }> {
     try {
+      console.log('🔄 Starting trip sync to calendar:', trip.name);
+      
+      if (!this.isInitialized || !this.calendarId) {
+        const error = 'Calendar service not initialized';
+        console.error('❌', error);
+        return { success: false, error };
+      }
+
       const { startEventId, endEventId } = await this.createTripEvents(trip);
       const reminderEventId = await this.createBookingReminder(trip);
 
+      const success = !!(startEventId || endEventId || reminderEventId);
+      
+      console.log('📊 Sync results:', {
+        startEventId,
+        endEventId,
+        reminderEventId,
+        success
+      });
+
       return {
-        success: true,
+        success,
         startEventId: startEventId || undefined,
         endEventId: endEventId || undefined,
         reminderEventId: reminderEventId || undefined,
       };
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       console.error('❌ Error syncing trip to calendar:', error);
-      return { success: false };
+      return { success: false, error: errorMessage };
     }
   }
 
@@ -390,12 +448,25 @@ class CalendarService {
     isInitialized: boolean;
     calendarId: string | null;
     hasPermissions: boolean;
+    availableCalendars?: any[];
   }> {
     const hasPermissions = await this.checkCalendarPermissions();
+    let availableCalendars = [];
+    
+    if (hasPermissions) {
+      try {
+        availableCalendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
+        console.log('📅 Available calendars:', availableCalendars.map(cal => ({ id: cal.id, title: cal.title })));
+      } catch (error) {
+        console.error('❌ Error getting available calendars:', error);
+      }
+    }
+    
     return {
       isInitialized: this.isInitialized,
       calendarId: this.calendarId,
       hasPermissions,
+      availableCalendars,
     };
   }
 }
