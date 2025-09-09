@@ -38,8 +38,10 @@ function RootLayoutNav() {
       dispatch(setLoading(true));
       await databaseService.init();
       
-      // Initialize calendar service
-      await calendarService.initialize();
+      // Initialize calendar service (non-blocking)
+      calendarService.initialize().catch(error => {
+        console.log('Calendar service initialization failed (non-critical):', error.message);
+      });
       
       const existingUser = await databaseService.getUser();
 

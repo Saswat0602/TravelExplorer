@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
     ActivityIndicator,
     Alert,
@@ -12,6 +12,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { getCityByName } from '../database/Repository/cityRepository';
 import { useTheme } from '../hooks/useThemeColor';
 import { TripPlanningRequest, tripPlanningService } from '../services/tripPlanningService';
 import { PlacesMap } from './PlacesMap';
@@ -44,6 +45,8 @@ export const TripPlanningForm: React.FC<TripPlanningFormProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showMapView, setShowMapView] = useState(false);
+  const [destinationCity, setDestinationCity] = useState<any>(null);
+  const [isLoadingCity, setIsLoadingCity] = useState(false);
   
   // Form state
   const [startLocation, setStartLocation] = useState('');
@@ -53,6 +56,23 @@ export const TripPlanningForm: React.FC<TripPlanningFormProps> = ({
   const [budget, setBudget] = useState('');
   const [preferences, setPreferences] = useState('');
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
+
+  // Load destination city data
+  useEffect(() => {
+    loadDestinationCity();
+  }, [destination]);
+
+  const loadDestinationCity = async () => {
+    try {
+      setIsLoadingCity(true);
+      const city = await getCityByName(destination);
+      setDestinationCity(city);
+    } catch (error) {
+      console.error('Error loading destination city:', error);
+    } finally {
+      setIsLoadingCity(false);
+    }
+  };
 
   const handleInterestToggle = (interest: string) => {
     setSelectedInterests(prev => 
@@ -123,22 +143,35 @@ export const TripPlanningForm: React.FC<TripPlanningFormProps> = ({
     overlay: {
       flex: 1,
       backgroundColor: 'rgba(0, 0, 0, 0.5)',
-      justifyContent: 'center',
-      alignItems: 'center',
+      justifyContent: 'flex-end',
     },
     container: {
       backgroundColor: theme.background,
-      margin: 20,
-      borderRadius: 20,
+      borderTopLeftRadius: 20,
+      borderTopRightRadius: 20,
       maxHeight: '90%',
-      width: '90%',
-      maxWidth: 500,
+      width: '100%',
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: -5 },
+      shadowOpacity: 0.2,
+      shadowRadius: 15,
+      elevation: 8,
+    },
+    dragHandle: {
+      width: 40,
+      height: 4,
+      backgroundColor: theme.textSecondary + '40',
+      borderRadius: 2,
+      alignSelf: 'center',
+      marginTop: 8,
+      marginBottom: 8,
     },
     header: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
-      padding: 20,
+      paddingHorizontal: 20,
+      paddingBottom: 16,
       borderBottomWidth: 1,
       borderBottomColor: theme.border,
     },
@@ -151,7 +184,7 @@ export const TripPlanningForm: React.FC<TripPlanningFormProps> = ({
       padding: 8,
     },
     content: {
-      padding: 20,
+      padding: 16,
     },
     section: {
       marginBottom: 20,
@@ -164,12 +197,12 @@ export const TripPlanningForm: React.FC<TripPlanningFormProps> = ({
     },
     input: {
       borderWidth: 1,
-      borderColor: theme.border,
+      borderColor: '#E0E0E0',
       borderRadius: 12,
       padding: 15,
       fontSize: 16,
-      color: theme.text,
-      backgroundColor: theme.card,
+      color: '#333333',
+      backgroundColor: '#FFFFFF',
     },
     inputRow: {
       flexDirection: 'row',
@@ -180,17 +213,17 @@ export const TripPlanningForm: React.FC<TripPlanningFormProps> = ({
     },
     dateButton: {
       borderWidth: 1,
-      borderColor: theme.border,
+      borderColor: '#E0E0E0',
       borderRadius: 12,
       padding: 15,
-      backgroundColor: theme.card,
+      backgroundColor: '#FFFFFF',
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
     },
     dateText: {
       fontSize: 16,
-      color: theme.text,
+      color: '#333333',
     },
     interestsContainer: {
       flexDirection: 'row',
@@ -202,15 +235,17 @@ export const TripPlanningForm: React.FC<TripPlanningFormProps> = ({
       paddingVertical: 8,
       borderRadius: 20,
       borderWidth: 1,
-      borderColor: theme.border,
+      borderColor: '#E0E0E0',
+      backgroundColor: '#F5F5F5',
     },
     interestChipSelected: {
-      backgroundColor: theme.tint,
-      borderColor: theme.tint,
+      backgroundColor: '#007AFF',
+      borderColor: '#007AFF',
     },
     interestText: {
       fontSize: 14,
-      color: theme.text,
+      color: '#333333',
+      fontWeight: '500',
     },
     interestTextSelected: {
       color: '#FFFFFF',
@@ -218,24 +253,31 @@ export const TripPlanningForm: React.FC<TripPlanningFormProps> = ({
     },
     textArea: {
       borderWidth: 1,
-      borderColor: theme.border,
+      borderColor: '#E0E0E0',
       borderRadius: 12,
       padding: 15,
       fontSize: 16,
-      color: theme.text,
-      backgroundColor: theme.card,
+      color: '#333333',
+      backgroundColor: '#FFFFFF',
       height: 80,
       textAlignVertical: 'top',
     },
     button: {
-      backgroundColor: theme.tint,
+      backgroundColor: '#007AFF',
       borderRadius: 12,
       padding: 16,
       alignItems: 'center',
-      marginTop: 10,
+      marginTop: 20,
+      marginBottom: 20,
+      shadowColor: '#007AFF',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 12,
+      elevation: 6,
     },
     buttonDisabled: {
-      backgroundColor: theme.textSecondary,
+      backgroundColor: '#6C757D',
+      shadowOpacity: 0.1,
     },
     buttonText: {
       color: '#FFFFFF',
@@ -271,12 +313,54 @@ export const TripPlanningForm: React.FC<TripPlanningFormProps> = ({
       fontWeight: '600',
       marginLeft: 10,
     },
+    mapLoadingContainer: {
+      height: 250,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: '#F8F9FA',
+      borderRadius: 12,
+      marginBottom: 12,
+      borderWidth: 1,
+      borderColor: '#E9ECEF',
+    },
+    mapLoadingText: {
+      marginTop: 10,
+      fontSize: 14,
+      color: '#6C757D',
+    },
+    mapWrapper: {
+      borderRadius: 12,
+      overflow: 'hidden',
+      borderWidth: 1,
+      borderColor: '#E9ECEF',
+      marginBottom: 12,
+    },
+    destinationInfo: {
+      backgroundColor: '#F8F9FA',
+      borderRadius: 12,
+      padding: 12,
+      borderWidth: 1,
+      borderColor: '#E9ECEF',
+    },
+    destinationInfoRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 6,
+    },
+    destinationInfoText: {
+      fontSize: 14,
+      marginLeft: 8,
+      color: '#495057',
+    },
   });
 
   return (
-    <Modal visible={true} transparent animationType="fade">
+    <Modal visible={true} transparent animationType="slide">
       <View style={styles.overlay}>
         <View style={styles.container}>
+          {/* Drag Handle */}
+          <View style={styles.dragHandle} />
+          
           <View style={styles.header}>
             <Text style={styles.title}>Plan Your Trip to {destination}</Text>
             <TouchableOpacity style={styles.closeButton} onPress={onClose}>
@@ -420,19 +504,61 @@ export const TripPlanningForm: React.FC<TripPlanningFormProps> = ({
             {showMapView && (
               <View style={styles.mapSection}>
                 <Text style={[styles.sectionTitle, { color: theme.text }]}>
-                  Destination Map
+                  Destination Map - {destination}
                 </Text>
-                <PlacesMap
-                  places={[]} // Empty for now, could be populated with destination places
-                  initialRegion={{
-                    latitude: 28.6139, // Default to Delhi, could be dynamic based on destination
-                    longitude: 77.2090,
-                    latitudeDelta: 0.1,
-                    longitudeDelta: 0.1,
-                  }}
-                  height={200}
-                  showControls={true}
-                />
+                {isLoadingCity ? (
+                  <View style={styles.mapLoadingContainer}>
+                    <ActivityIndicator size="large" color="#007AFF" />
+                    <Text style={styles.mapLoadingText}>
+                      Loading destination map...
+                    </Text>
+                  </View>
+                ) : (
+                  <View style={styles.mapWrapper}>
+                    <PlacesMap
+                      places={destinationCity ? [
+                        {
+                          id: 'destination_center',
+                          name: destination,
+                          latitude: destinationCity.latitude || 28.6139,
+                          longitude: destinationCity.longitude || 77.2090,
+                          category: 'destination',
+                          rating: 4.5,
+                          address: `${destination}, ${destinationCity.country || 'India'}`,
+                        }
+                      ] : []}
+                      initialRegion={{
+                        latitude: destinationCity?.latitude || 28.6139,
+                        longitude: destinationCity?.longitude || 77.2090,
+                        latitudeDelta: 0.1,
+                        longitudeDelta: 0.1,
+                      }}
+                      height={250}
+                      showControls={true}
+                      onPlacePress={(place) => {
+                        console.log('Destination selected:', place.name);
+                      }}
+                    />
+                  </View>
+                )}
+                {destinationCity && (
+                  <View style={styles.destinationInfo}>
+                    <View style={styles.destinationInfoRow}>
+                      <Ionicons name="location" size={16} color="#007AFF" />
+                      <Text style={styles.destinationInfoText}>
+                        {destinationCity.country || 'India'}
+                      </Text>
+                    </View>
+                    {destinationCity.population && (
+                      <View style={styles.destinationInfoRow}>
+                        <Ionicons name="people" size={16} color="#007AFF" />
+                        <Text style={styles.destinationInfoText}>
+                          Population: {destinationCity.population.toLocaleString()}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                )}
               </View>
             )}
 

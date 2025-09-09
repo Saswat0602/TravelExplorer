@@ -38,6 +38,8 @@ interface PlacesMapProps {
     height?: number;
     showControls?: boolean;
     selectedPlaceId?: string;
+    showCityMarker?: boolean;
+    cityName?: string;
 }
 
 export const PlacesMap: React.FC<PlacesMapProps> = ({
@@ -49,6 +51,8 @@ export const PlacesMap: React.FC<PlacesMapProps> = ({
     height: mapHeight = height * 0.4,
     showControls = true,
     selectedPlaceId,
+    showCityMarker = true,
+    cityName,
 }) => {
     const theme = useTheme();
     const mapRef = useRef<MapView>(null);
@@ -204,6 +208,28 @@ export const PlacesMap: React.FC<PlacesMapProps> = ({
                 onRegionChangeComplete={onRegionChange}
                 onPress={handleMapPress}
             >
+                {/* City marker - show when there are no places or when explicitly requested */}
+                {showCityMarker && initialRegion && (places.length === 0 || showCityMarker) && (
+                    <Marker
+                        key="city-center"
+                        coordinate={{
+                            latitude: initialRegion.latitude,
+                            longitude: initialRegion.longitude,
+                        }}
+                        title={cityName || "City Center"}
+                        description="You are here"
+                    >
+                        <View style={[styles.cityMarkerContainer, { backgroundColor: '#2E86AB' }]}>
+                            <Ionicons 
+                                name="location" 
+                                size={24} 
+                                color="white" 
+                            />
+                        </View>
+                    </Marker>
+                )}
+                
+                {/* Places markers */}
                 {places.map((place) => (
                     <Marker
                         key={place.id}
@@ -332,5 +358,19 @@ const styles = StyleSheet.create({
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.3,
         shadowRadius: 2,
+    },
+    cityMarkerContainer: {
+        width: 50,
+        height: 50,
+        borderRadius: 25,
+        justifyContent: 'center',
+        alignItems: 'center',
+        borderWidth: 4,
+        borderColor: 'white',
+        elevation: 4,
+        shadowColor: 'rgba(0,0,0,0.4)',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.4,
+        shadowRadius: 4,
     },
 });

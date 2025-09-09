@@ -107,7 +107,7 @@ export const getTripById = async (tripId: number) => {
     }
 };
 
-export const getTripsByStatus = async (userId: number, status: string) => {
+export const getUserTripsByStatus = async (userId: number, status: string) => {
     const db = await databaseManager.getConnection();
     try {
         const trips = await db.getAllAsync(

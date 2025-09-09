@@ -70,7 +70,7 @@ export default function CityScreen() {
   const [favoriteLoading, setFavoriteLoading] = useState(false);
   const [showMapView, setShowMapView] = useState(false);
 
-  const { currentCity, basicCityInfo, loading, error } = useSelector(
+  const { currentCity, basicCityInfo, loading, error, fromCache } = useSelector(
     (state: RootState) => state.cityDetails
   );
   const { openTripPlaces, isLoading: placesLoading } = useSelector(
@@ -323,7 +323,15 @@ export default function CityScreen() {
 
       {/* Hero Info */}
       <View style={styles.heroInfo}>
-        <Text style={styles.cityName}>{localCityData?.name || currentCity?.name}</Text>
+        <View style={styles.cityHeader}>
+          <Text style={styles.cityName}>{localCityData?.name || currentCity?.name}</Text>
+          {fromCache && (
+            <View style={styles.cacheIndicator}>
+              <Ionicons name="checkmark-circle" size={16} color="#4CAF50" />
+              <Text style={styles.cacheText}>Cached</Text>
+            </View>
+          )}
+        </View>
         <Text style={styles.cityCountry}>{localCityData?.country || basicCityInfo?.country}</Text>
         <View style={styles.cityStats}>
           <View style={styles.statItem}>
@@ -763,31 +771,59 @@ export default function CityScreen() {
           {renderActionButtons()}
           
           {/* Interactive Map View */}
-          {showMapView && currentCity && (
+          {showMapView && (
             <View style={styles.mapSection}>
               <Text style={[styles.sectionTitle, { color: travelTheme.textPrimary }]}>
                 City Map & Places
               </Text>
-              <PlacesMap
-                places={openTripPlaces.map(place => ({
-                  id: place.xid,
-                  name: place.name,
-                  latitude: place.point.lat,
-                  longitude: place.point.lon,
-                  category: place.kinds,
-                  rating: place.rate,
-                  distance: place.dist,
-                }))}
-                initialRegion={{
-                  latitude: currentCity.latitude || 28.6139,
-                  longitude: currentCity.longitude || 77.2090,
-                  latitudeDelta: 0.1,
-                  longitudeDelta: 0.1,
-                }}
-                onPlacePress={(place) => router.push(`/place/${place.id}`)}
-                height={300}
-                showControls={true}
-              />
+              
+              {placesLoading ? (
+                <View style={styles.mapLoadingContainer}>
+                  <ActivityIndicator size="large" color={travelTheme.accent} />
+                  <Text style={styles.mapLoadingText}>Loading map and places...</Text>
+                </View>
+              ) : (
+                <PlacesMap
+                  places={openTripPlaces?.map(place => ({
+                    id: place.xid,
+                    name: place.name,
+                    latitude: place.point.lat,
+                    longitude: place.point.lon,
+                    category: place.kinds,
+                    rating: place.rate,
+                    distance: place.dist,
+                  })) || []}
+                  initialRegion={{
+                    latitude: currentCity?.latitude || 
+                             parseFloat(currentCity?.locationDetails?.coordinates?.split(',')[0]) || 
+                             localCityData?.latitude || 
+                             28.6139,
+                    longitude: currentCity?.longitude || 
+                              parseFloat(currentCity?.locationDetails?.coordinates?.split(',')[1]) || 
+                              localCityData?.longitude || 
+                              77.2090,
+                    latitudeDelta: 0.1,
+                    longitudeDelta: 0.1,
+                  }}
+                  onPlacePress={(place) => router.push(`/place/${place.id}`)}
+                  height={300}
+                  showControls={true}
+                  showCityMarker={true}
+                  cityName={localCityData?.name || currentCity?.name || basicCityInfo?.name}
+                />
+              )}
+              
+              {/* Show message when no places are found */}
+              {!placesLoading && openTripPlaces && openTripPlaces.length === 0 && (
+                <View style={styles.noPlacesContainer}>
+                  <Ionicons name="location-outline" size={48} color={travelTheme.textMuted} />
+                  <Text style={styles.noPlacesTitle}>No places found nearby</Text>
+                  <Text style={styles.noPlacesText}>
+                    We couldn't find any attractions or places near this location. 
+                    Try exploring the city center or check back later.
+                  </Text>
+                </View>
+              )}
             </View>
           )}
         </View>
@@ -919,14 +955,35 @@ const styles = StyleSheet.create({
     left: 20,
     right: 20,
   },
+  cityHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
   cityName: {
     fontSize: 32,
     fontWeight: '700',
     color: 'white',
-    marginBottom: 4,
+    flex: 1,
     textShadowColor: 'rgba(0,0,0,0.3)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
+  },
+  cacheIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(76, 175, 80, 0.2)',
+    borderRadius: 12,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    marginLeft: 12,
+  },
+  cacheText: {
+    fontSize: 12,
+    color: '#4CAF50',
+    fontWeight: '600',
+    marginLeft: 4,
   },
   cityCountry: {
     fontSize: 18,
@@ -1453,6 +1510,51 @@ const styles = StyleSheet.create({
   },
   mapSection: {
     marginBottom: 40,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: travelTheme.textPrimary,
+    marginBottom: 16,
+  },
+  mapLoadingContainer: {
+    height: 300,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: travelTheme.background,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: travelTheme.border,
+  },
+  mapLoadingText: {
+    fontSize: 16,
+    color: travelTheme.textSecondary,
+    marginTop: 12,
+    textAlign: 'center',
+  },
+  noPlacesContainer: {
+    height: 300,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: travelTheme.background,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: travelTheme.border,
+    padding: 20,
+  },
+  noPlacesTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: travelTheme.textPrimary,
+    marginTop: 16,
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  noPlacesText: {
+    fontSize: 14,
+    color: travelTheme.textSecondary,
+    textAlign: 'center',
+    lineHeight: 20,
   },
   actionButton: {
     flex: 1,

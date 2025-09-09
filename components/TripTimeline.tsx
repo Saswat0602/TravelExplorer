@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useTheme } from '../hooks/useThemeColor';
 import { calendarService } from '../services/calendarService';
-import { TimelineEvent, TripTimeline } from '../types/calendar.types';
+import { TimelineEvent, TripTimeline as TripTimelineType } from '../types/calendar.types';
 
 interface TripTimelineProps {
     trip: {
@@ -29,7 +29,7 @@ export const TripTimeline: React.FC<TripTimelineProps> = ({
     onEventPress,
 }) => {
     const theme = useTheme();
-    const [timeline, setTimeline] = useState<TripTimeline | null>(null);
+    const [timeline, setTimeline] = useState<TripTimelineType | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {

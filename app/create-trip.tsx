@@ -88,94 +88,119 @@ export default function CreateTripScreen() {
     },
     content: {
       flex: 1,
-      padding: 20,
-      justifyContent: 'center',
-      alignItems: 'center',
+      padding: 16,
+      justifyContent: 'flex-start',
+      paddingTop: 10,
     },
     destinationCard: {
-      backgroundColor: theme.card,
-      borderRadius: 20,
-      padding: 30,
+      backgroundColor: '#FFFFFF',
+      borderRadius: 16,
+      padding: 16,
       alignItems: 'center',
-      marginBottom: 30,
       shadowColor: '#000',
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.1,
+      shadowOpacity: 0.15,
       shadowRadius: 12,
       elevation: 6,
+      borderWidth: 1,
+      borderColor: '#F0F0F0',
     },
     destinationIcon: {
-      width: 80,
-      height: 80,
-      borderRadius: 40,
-      backgroundColor: theme.tint + '20',
+      width: 60,
+      height: 60,
+      borderRadius: 30,
+      backgroundColor: '#E3F2FD',
       justifyContent: 'center',
-      alignItems: 'center',
-      marginBottom: 20,
-    },
-    destinationTitle: {
-      fontSize: 24,
-      fontWeight: 'bold',
-      color: theme.text,
-      marginBottom: 8,
-      textAlign: 'center',
-    },
-    destinationSubtitle: {
-      fontSize: 16,
-      color: theme.textSecondary,
-      textAlign: 'center',
-      marginBottom: 20,
-    },
-    featuresList: {
-      width: '100%',
-      marginBottom: 30,
-    },
-    featureItem: {
-      flexDirection: 'row',
       alignItems: 'center',
       marginBottom: 12,
     },
-    featureIcon: {
-      width: 24,
-      height: 24,
-      borderRadius: 12,
-      backgroundColor: theme.tint + '20',
-      justifyContent: 'center',
+    destinationTitle: {
+      fontSize: 20,
+      fontWeight: 'bold',
+      color: '#1A1A1A',
+      marginBottom: 6,
+      textAlign: 'center',
+    },
+    destinationSubtitle: {
+      fontSize: 14,
+      color: '#666666',
+      textAlign: 'center',
+      marginBottom: 12,
+      lineHeight: 20,
+    },
+    featuresGrid: {
+      width: '100%',
+      marginBottom: 16,
+    },
+    featureRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginBottom: 6,
+    },
+    featureItem: {
+      flex: 1,
+      backgroundColor: '#F8F9FA',
+      paddingVertical: 8,
+      paddingHorizontal: 6,
+      borderRadius: 8,
+      marginHorizontal: 3,
       alignItems: 'center',
-      marginRight: 12,
+      borderWidth: 1,
+      borderColor: '#E9ECEF',
     },
     featureText: {
-      fontSize: 14,
-      color: theme.text,
-      flex: 1,
+      fontSize: 11,
+      color: '#495057',
+      textAlign: 'center',
+      fontWeight: '500',
     },
     startButton: {
-      backgroundColor: theme.tint,
-      paddingHorizontal: 40,
+      backgroundColor: '#007AFF',
+      paddingHorizontal: 32,
       paddingVertical: 16,
-      borderRadius: 25,
+      borderRadius: 12,
       flexDirection: 'row',
       alignItems: 'center',
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.2,
-      shadowRadius: 8,
-      elevation: 4,
+      justifyContent: 'center',
+      shadowColor: '#007AFF',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.3,
+      shadowRadius: 12,
+      elevation: 6,
+      minHeight: 52,
+      borderWidth: 0,
     },
     startButtonText: {
       color: '#FFFFFF',
-      fontSize: 18,
+      fontSize: 16,
       fontWeight: '600',
-      marginLeft: 8,
+      marginLeft: 6,
     },
     loadingButton: {
-      backgroundColor: theme.textSecondary,
+      backgroundColor: '#6C757D',
     },
     loadingText: {
       color: '#FFFFFF',
       fontSize: 18,
       fontWeight: '600',
       marginLeft: 8,
+    },
+    highlightBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#E3F2FD',
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 12,
+      marginBottom: 12,
+      borderWidth: 1,
+      borderColor: '#BBDEFB',
+    },
+    highlightText: {
+      fontSize: 13,
+      fontWeight: '600',
+      marginLeft: 6,
+      color: '#1976D2',
     },
   });
 
@@ -193,56 +218,57 @@ export default function CreateTripScreen() {
         <View style={styles.content}>
           <View style={styles.destinationCard}>
             <View style={styles.destinationIcon}>
-              <Ionicons name="location" size={40} color={theme.tint} />
+              <Ionicons name="airplane" size={32} color="#1976D2" />
             </View>
             <Text style={styles.destinationTitle}>
-              Plan Your Trip to {destination}
+              ✈️ Plan Your Trip to {destination}
             </Text>
             <Text style={styles.destinationSubtitle}>
-              Create a personalized itinerary with AI-powered recommendations
+              Create a personalized itinerary with AI-powered recommendations, maps, and real-time planning
             </Text>
             
-            <View style={styles.featuresList}>
-              <View style={styles.featureItem}>
-                <View style={styles.featureIcon}>
-                  <Ionicons name="calendar" size={14} color={theme.tint} />
+            <View style={styles.highlightBox}>
+              <Ionicons name="sparkles" size={20} color="#1976D2" />
+              <Text style={styles.highlightText}>
+                AI-Powered Trip Planning
+              </Text>
+            </View>
+            
+            <View style={styles.featuresGrid}>
+              <View style={styles.featureRow}>
+                <View style={styles.featureItem}>
+                  <Text style={styles.featureText}>📅 Customizable dates</Text>
                 </View>
-                <Text style={styles.featureText}>Customizable duration and dates</Text>
+                <View style={styles.featureItem}>
+                  <Text style={styles.featureText}>👥 Group optimization</Text>
+                </View>
               </View>
               
-              <View style={styles.featureItem}>
-                <View style={styles.featureIcon}>
-                  <Ionicons name="people" size={14} color={theme.tint} />
+              <View style={styles.featureRow}>
+                <View style={styles.featureItem}>
+                  <Text style={styles.featureText}>💰 Budget planning</Text>
                 </View>
-                <Text style={styles.featureText}>Group size optimization</Text>
+                <View style={styles.featureItem}>
+                  <Text style={styles.featureText}>🍽️ Restaurant guides</Text>
+                </View>
               </View>
               
-              <View style={styles.featureItem}>
-                <View style={styles.featureIcon}>
-                  <Ionicons name="wallet" size={14} color={theme.tint} />
+              <View style={styles.featureRow}>
+                <View style={styles.featureItem}>
+                  <Text style={styles.featureText}>🏨 Accommodation</Text>
                 </View>
-                <Text style={styles.featureText}>Budget planning and cost breakdown</Text>
+                <View style={styles.featureItem}>
+                  <Text style={styles.featureText}>🚗 Transportation</Text>
+                </View>
               </View>
               
-              <View style={styles.featureItem}>
-                <View style={styles.featureIcon}>
-                  <Ionicons name="restaurant" size={14} color={theme.tint} />
+              <View style={styles.featureRow}>
+                <View style={styles.featureItem}>
+                  <Text style={styles.featureText}>🗺️ Interactive maps</Text>
                 </View>
-                <Text style={styles.featureText}>Restaurant and activity recommendations</Text>
-              </View>
-              
-              <View style={styles.featureItem}>
-                <View style={styles.featureIcon}>
-                  <Ionicons name="bed" size={14} color={theme.tint} />
+                <View style={styles.featureItem}>
+                  <Text style={styles.featureText}>📱 Calendar sync</Text>
                 </View>
-                <Text style={styles.featureText}>Accommodation suggestions</Text>
-              </View>
-              
-              <View style={styles.featureItem}>
-                <View style={styles.featureIcon}>
-                  <Ionicons name="car" size={14} color={theme.tint} />
-                </View>
-                <Text style={styles.featureText}>Transportation options</Text>
               </View>
             </View>
             
@@ -250,6 +276,7 @@ export default function CreateTripScreen() {
               style={[styles.startButton, isCreatingTrip && styles.loadingButton]}
               onPress={handleStartPlanning}
               disabled={isCreatingTrip}
+              activeOpacity={0.8}
             >
               <Ionicons name="rocket" size={20} color="#FFFFFF" />
               <Text style={[styles.startButtonText, isCreatingTrip && styles.loadingText]}>

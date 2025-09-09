@@ -1,5 +1,6 @@
 import * as Calendar from 'expo-calendar';
 import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 
 export interface CalendarEvent {
   id?: string;
@@ -27,14 +28,18 @@ class CalendarService {
       // Request calendar permissions
       const { status } = await Calendar.requestCalendarPermissionsAsync();
       if (status !== 'granted') {
-        console.log('Calendar permission denied');
+        console.log('Calendar permission denied - calendar features will be limited');
         return false;
       }
 
-      // Request notification permissions
-      const notificationStatus = await Notifications.requestPermissionsAsync();
-      if (notificationStatus.status !== 'granted') {
-        console.log('Notification permission denied');
+      // Request notification permissions (optional)
+      try {
+        const notificationStatus = await Notifications.requestPermissionsAsync();
+        if (notificationStatus.status !== 'granted') {
+          console.log('Notification permission denied - reminders will be limited');
+        }
+      } catch (notificationError) {
+        console.log('Notification service not available:', notificationError.message);
       }
 
       // Get or create Travel Explorer calendar
@@ -45,6 +50,9 @@ class CalendarService {
       return true;
     } catch (error) {
       console.error('❌ Error initializing calendar service:', error);
+      // Don't throw - make it non-critical
+      this.isInitialized = false;
+      this.calendarId = null;
       return false;
     }
   }
@@ -63,7 +71,29 @@ class CalendarService {
       }
 
       // Create new calendar if not found
-      const defaultCalendar = await Calendar.getDefaultCalendarAsync();
+      let defaultCalendar;
+      
+      if (Platform.OS === 'ios') {
+        // iOS: Use getDefaultCalendarAsync
+        defaultCalendar = await Calendar.getDefaultCalendarAsync();
+      } else {
+        // Android: Use the first available calendar or create without source
+        const availableCalendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
+        if (availableCalendars.length > 0) {
+          defaultCalendar = availableCalendars[0];
+        } else {
+          // Fallback: create calendar without specific source
+          const newCalendar = await Calendar.createCalendarAsync({
+            title: 'Travel Explorer',
+            color: '#2E86AB',
+            entityType: Calendar.EntityTypes.EVENT,
+            name: 'Travel Explorer Trips',
+            accessLevel: Calendar.CalendarAccessLevel.OWNER,
+          });
+          return newCalendar;
+        }
+      }
+
       const newCalendar = await Calendar.createCalendarAsync({
         title: 'Travel Explorer',
         color: '#2E86AB',
@@ -78,6 +108,16 @@ class CalendarService {
       return newCalendar;
     } catch (error) {
       console.error('❌ Error creating calendar:', error);
+      // Fallback: try to use the first available calendar
+      try {
+        const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
+        if (calendars.length > 0) {
+          console.log('✅ Using existing calendar as fallback:', calendars[0].title);
+          return calendars[0].id;
+        }
+      } catch (fallbackError) {
+        console.error('❌ Fallback calendar selection failed:', fallbackError);
+      }
       throw error;
     }
   }
