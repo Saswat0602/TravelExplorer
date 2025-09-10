@@ -1,8 +1,8 @@
 import { CityData } from '../../types';
-import { getDB } from '../db';
+import { databaseManager } from '../db';
 
 export const createWishlistTable = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.execAsync(`
             CREATE TABLE IF NOT EXISTS wishlist (
@@ -23,7 +23,7 @@ export const createWishlistTable = async () => {
 };
 
 export const addToWishlist = async (userId: number, itemType: string, itemId: string, name: string, itemData?: any) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const jsonData = itemData ? JSON.stringify(itemData) : null;
         await db.runAsync(
@@ -38,7 +38,7 @@ export const addToWishlist = async (userId: number, itemType: string, itemId: st
 };
 
 export const addCityToWishlist = async (userId: number, cityData: CityData) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const jsonData = JSON.stringify(cityData);
         await db.runAsync(
@@ -53,7 +53,7 @@ export const addCityToWishlist = async (userId: number, cityData: CityData) => {
 };
 
 export const getWishlistByUser = async (userId: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const items = await db.getAllAsync(
             'SELECT * FROM wishlist WHERE user_id = ? ORDER BY added_at DESC',
@@ -75,7 +75,7 @@ export const getWishlistByUser = async (userId: number) => {
 };
 
 export const getWishlistCitiesByUser = async (userId: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const items = await db.getAllAsync(
             'SELECT * FROM wishlist WHERE user_id = ? AND item_type = ? ORDER BY added_at DESC',
@@ -97,7 +97,7 @@ export const getWishlistCitiesByUser = async (userId: number) => {
 };
 
 export const getWishlistByType = async (userId: number, itemType: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const items = await db.getAllAsync(
             'SELECT * FROM wishlist WHERE user_id = ? AND item_type = ? ORDER BY added_at DESC',
@@ -118,12 +118,12 @@ export const getWishlistByType = async (userId: number, itemType: string) => {
 };
 
 export const getWishlistItemById = async (userId: number, itemType: string, itemId: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const item = await db.getFirstAsync(
             'SELECT * FROM wishlist WHERE user_id = ? AND item_type = ? AND item_id = ?',
             userId, itemType, itemId
-        );
+        ) as any;
         
         if (item) {
             return {
@@ -139,7 +139,7 @@ export const getWishlistItemById = async (userId: number, itemType: string, item
 };
 
 export const checkWishlistItem = async (userId: number, itemType: string, itemId: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const item = await db.getFirstAsync(
             'SELECT * FROM wishlist WHERE user_id = ? AND item_type = ? AND item_id = ?',
@@ -153,7 +153,7 @@ export const checkWishlistItem = async (userId: number, itemType: string, itemId
 };
 
 export const removeFromWishlist = async (userId: number, itemType: string, itemId: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const result = await db.runAsync(
             'DELETE FROM wishlist WHERE user_id = ? AND item_type = ? AND item_id = ?',
@@ -167,7 +167,7 @@ export const removeFromWishlist = async (userId: number, itemType: string, itemI
 };
 
 export const clearUserWishlist = async (userId: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const result = await db.runAsync('DELETE FROM wishlist WHERE user_id = ?', userId);
         console.log(`✅ User wishlist cleared. Rows affected: ${result.changes}`);
@@ -178,7 +178,7 @@ export const clearUserWishlist = async (userId: number) => {
 };
 
 export const getAllWishlistItems = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const items = await db.getAllAsync('SELECT * FROM wishlist ORDER BY added_at DESC');
         
@@ -197,7 +197,7 @@ export const getAllWishlistItems = async () => {
 };
 
 export const deleteWishlistItemById = async (wishlistId: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const result = await db.runAsync('DELETE FROM wishlist WHERE id = ?', wishlistId);
         console.log(`✅ Wishlist item with ID ${wishlistId} deleted. Rows affected: ${result.changes}`);
@@ -208,7 +208,7 @@ export const deleteWishlistItemById = async (wishlistId: number) => {
 };
 
 export const deleteAllWishlistItems = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync('DELETE FROM wishlist');
         console.log('✅ All wishlist items deleted');

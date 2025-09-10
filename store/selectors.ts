@@ -23,7 +23,7 @@ export const selectCitiesError = (state: RootState) => state.cities.error;
 
 // City Details Selectors
 export const selectCityDetails = (state: RootState) => state.cityDetails;
-export const selectCityDetailsLoading = (state: RootState) => state.cityDetails.isLoading;
+export const selectCityDetailsLoading = (state: RootState) => state.cityDetails.loading;
 export const selectCityDetailsError = (state: RootState) => state.cityDetails.error;
 
 // Places Selectors
@@ -50,7 +50,6 @@ export const selectLastWeatherUpdate = (state: RootState) => state.weather.lastU
 
 // Wishlist Selectors
 export const selectWishlistItems = (state: RootState) => state.wishlist.items;
-export const selectWishlistCities = (state: RootState) => state.wishlist.cities;
 export const selectWishlistLoading = (state: RootState) => state.wishlist.isLoading;
 export const selectWishlistError = (state: RootState) => state.wishlist.error;
 

@@ -5,6 +5,13 @@ export interface User {
   id: number;
   name: string;
   email?: string;
+  profilePicture?: string;
+  coverPicture?: string;
+  bio?: string;
+  location?: string;
+  joinDate?: string;
+  totalTrips?: number;
+  totalPlaces?: number;
   createdAt: string;
   updatedAt: string;
 }

@@ -17,6 +17,9 @@ export const lightTheme = {
   warning: "#F59E0B", // Orange
   error: "#EF4444", // Red
   overlay: "rgba(0,0,0,0.5)",
+  buttonText: "#FFFFFF", // White text for buttons
+  info: "#3B82F6", // Info blue
+  tint: "#2563EB", // Same as primary for tint
 };
 
 export const darkTheme = {
@@ -33,6 +36,9 @@ export const darkTheme = {
   warning: "#FBBF24", // Golden
   error: "#F87171", // Light Red
   overlay: "rgba(0,0,0,0.7)",
+  buttonText: "#FFFFFF", // White text for buttons
+  info: "#60A5FA", // Light info blue
+  tint: "#3B82F6", // Same as primary for tint
 };
 
 export const typography = {

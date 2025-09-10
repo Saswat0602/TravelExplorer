@@ -1,5 +1,5 @@
 import { CityData } from '../../types';
-import { getDB } from '../db';
+import { databaseManager } from '../db';
 
 // Utility function to generate slug from city name
 export const generateCitySlug = (cityName: string, countryName?: string): string => {
@@ -23,7 +23,7 @@ export const generateCitySlug = (cityName: string, countryName?: string): string
 
 // Optimized city table structure with JSON data and slug
 export const createOptimizedCityTable = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.execAsync(`
             CREATE TABLE IF NOT EXISTS cities_optimized (
@@ -44,7 +44,7 @@ export const createOptimizedCityTable = async () => {
 
 // Store complete city data as JSON with slug
 export const storeCityData = async (cityData: CityData) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const slug = generateCitySlug(cityData.name, cityData.country);
         const jsonData = JSON.stringify(cityData);
@@ -64,7 +64,7 @@ export const storeCityData = async (cityData: CityData) => {
 
 // Search cities by generating slug and matching
 export const searchCitiesBySlug = async (searchQuery: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         // Generate slug from search query
         const searchSlug = generateCitySlug(searchQuery);
@@ -99,7 +99,7 @@ export const searchCitiesBySlug = async (searchQuery: string) => {
 
 // Get city by slug
 export const getCityBySlug = async (slug: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const city = await db.getFirstAsync('SELECT * FROM cities_optimized WHERE slug = ?', slug);
         if (city) {
@@ -123,7 +123,7 @@ export const getCityByNameOptimized = async (cityName: string, countryName?: str
 
 // Update city data
 export const updateCityData = async (slug: string, cityData: any) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const jsonData = JSON.stringify(cityData);
         await db.runAsync(
@@ -140,7 +140,7 @@ export const updateCityData = async (slug: string, cityData: any) => {
 
 // Get all cities with parsed data
 export const getAllCitiesOptimized = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const cities = await db.getAllAsync('SELECT * FROM cities_optimized ORDER BY updated_at DESC');
         const parsedCities = cities.map((city: any) => ({
@@ -157,7 +157,7 @@ export const getAllCitiesOptimized = async () => {
 
 // Delete city by slug
 export const deleteCityBySlug = async (slug: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const result = await db.runAsync('DELETE FROM cities_optimized WHERE slug = ?', slug);
         console.log(`✅ City with slug ${slug} deleted. Rows affected: ${result.changes}`);
@@ -169,7 +169,7 @@ export const deleteCityBySlug = async (slug: string) => {
 
 // Clear all optimized cities
 export const deleteAllOptimizedCities = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync('DELETE FROM cities_optimized');
         console.log('✅ All optimized cities deleted');
@@ -181,7 +181,7 @@ export const deleteAllOptimizedCities = async () => {
 
 // Migration function to convert existing cities to optimized format
 export const migrateCitiesToOptimized = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         // Get all existing cities
         const existingCities = await db.getAllAsync('SELECT * FROM cities');
@@ -210,7 +210,7 @@ export const migrateCitiesToOptimized = async () => {
 };
 
 export const createCityTable = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.execAsync(`
             CREATE TABLE IF NOT EXISTS cities (
@@ -231,7 +231,7 @@ export const createCityTable = async () => {
 };
 
 export const insertCity = async (city: any) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync(
             `INSERT OR REPLACE INTO cities (city_id, name, country, latitude, longitude, population)
@@ -246,7 +246,7 @@ export const insertCity = async (city: any) => {
 };
 
 export const getAllCities = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const cities = await db.getAllAsync('SELECT * FROM cities ORDER BY created_at DESC');
         console.log('✅ All cities fetched:', cities.length);
@@ -258,7 +258,7 @@ export const getAllCities = async () => {
 };
 
 export const getCityById = async (cityId: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const city = await db.getFirstAsync('SELECT * FROM cities WHERE city_id = ?', cityId);
         return city;
@@ -269,7 +269,7 @@ export const getCityById = async (cityId: string) => {
 };
 
 export const getCityByName = async (name: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const city = await db.getFirstAsync('SELECT * FROM cities WHERE name = ?', name);
         return city;
@@ -280,7 +280,7 @@ export const getCityByName = async (name: string) => {
 };
 
 export const searchCities = async (query: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const cities = await db.getAllAsync(
             'SELECT * FROM cities WHERE name LIKE ? OR country LIKE ? ORDER BY name ASC',
@@ -295,7 +295,7 @@ export const searchCities = async (query: string) => {
 };
 
 export const getCitiesByCountry = async (country: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const cities = await db.getAllAsync(
             'SELECT * FROM cities WHERE country = ? ORDER BY name ASC',
@@ -309,7 +309,7 @@ export const getCitiesByCountry = async (country: string) => {
 };
 
 export const updateCity = async (cityId: string, cityData: any) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync(
             `UPDATE cities SET name = ?, country = ?, latitude = ?, longitude = ?, population = ?
@@ -324,7 +324,7 @@ export const updateCity = async (cityId: string, cityData: any) => {
 };
 
 export const deleteCityById = async (cityId: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const result = await db.runAsync('DELETE FROM cities WHERE city_id = ?', cityId);
         console.log(`✅ City with ID ${cityId} deleted. Rows affected: ${result.changes}`);
@@ -335,7 +335,7 @@ export const deleteCityById = async (cityId: string) => {
 };
 
 export const deleteAllCities = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync('DELETE FROM cities');
         console.log('✅ All cities deleted');

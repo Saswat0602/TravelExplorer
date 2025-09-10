@@ -34,9 +34,6 @@ export const store = configureStore({
 });
 
 // Infer the `RootState` and `AppDispatch` types from the store itself
-export type StoreRootState = ReturnType<typeof store.getState>;
-export type StoreAppDispatch = typeof store.dispatch;
-
-// Export the types for use in other files
-export type { AppDispatch, RootState } from '../types/redux.types';
+export type RootState = ReturnType<typeof store.getState>;
+export type AppDispatch = typeof store.dispatch;
 

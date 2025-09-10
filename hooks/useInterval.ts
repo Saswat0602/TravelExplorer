@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
+import { Timeout } from '../types/utility.types';
 
-// Hook for managing intervals with cleanup
+// Hook for managing a single interval
 export function useInterval(callback: () => void, delay: number | null) {
   const savedCallback = useRef(callback);
 
@@ -11,18 +12,14 @@ export function useInterval(callback: () => void, delay: number | null) {
 
   // Set up the interval
   useEffect(() => {
-    // Don't schedule if no delay is specified
-    if (delay === null) {
-      return;
+    if (delay !== null) {
+      const id = setInterval(() => savedCallback.current(), delay);
+      return () => clearInterval(id);
     }
-
-    const id = setInterval(() => savedCallback.current(), delay);
-
-    return () => clearInterval(id);
   }, [delay]);
 }
 
-// Hook for managing timeouts with cleanup
+// Hook for managing a single timeout
 export function useTimeout(callback: () => void, delay: number | null) {
   const savedCallback = useRef(callback);
 
@@ -33,14 +30,11 @@ export function useTimeout(callback: () => void, delay: number | null) {
 
   // Set up the timeout
   useEffect(() => {
-    // Don't schedule if no delay is specified
-    if (delay === null) {
-      return;
+    if (delay !== null) {
+      const id = setTimeout(() => savedCallback.current(), delay);
+
+      return () => clearTimeout(id);
     }
-
-    const id = setTimeout(() => savedCallback.current(), delay);
-
-    return () => clearTimeout(id);
   }, [delay]);
 }
 
@@ -88,7 +82,7 @@ export function useTimeouts(callbacks: Array<{ callback: () => void; delay: numb
 
 // Hook for managing a single interval with manual control
 export function useControlledInterval() {
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<Timeout | null>(null);
 
   const startInterval = (callback: () => void, delay: number) => {
     stopInterval();
@@ -114,7 +108,7 @@ export function useControlledInterval() {
 
 // Hook for managing a single timeout with manual control
 export function useControlledTimeout() {
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const timeoutRef = useRef<Timeout | null>(null);
 
   const startTimeout = (callback: () => void, delay: number) => {
     stopTimeout();

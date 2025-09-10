@@ -1,11 +1,12 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import React, { useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Provider } from 'react-redux';
 import { databaseService } from '../database';
 import { useAppDispatch } from '../hooks/useAppDispatch';
 import { useAppSelector } from '../hooks/useAppSelector';
+import { calendarService } from '../services/calendarService';
 import { store } from '../store';
 import { setAuthenticated, setLoading, setOnboardingComplete } from '../store/slices/authSlice';
 import { setUser } from '../store/slices/userSlice';
@@ -27,23 +28,21 @@ function RootLayoutNav() {
 
   // Provide default values if state is null
   const { isOnboardingComplete = false, isAuthenticated = false, isLoading = true } = authState || {};
-  const { user } = userState || {};
+  // const { user } = userState || {}; // Unused for now
 
 
-  const [hasInitialized, setHasInitialized] = React.useState(false);
-
-  useEffect(() => {
-    // Initialize once when component mounts
-    if (!hasInitialized) {
-      setHasInitialized(true);
-      initializeApp();
-    }
-  }, [hasInitialized, initializeApp]);
+  const [hasInitialized, setHasInitialized] = useState(false);
 
   const initializeApp = useCallback(async () => {
     try {
       dispatch(setLoading(true));
       await databaseService.init();
+      
+      // Initialize calendar service (non-blocking)
+      calendarService.initialize().catch(error => {
+        console.log('Calendar service initialization failed (non-critical):', error.message);
+      });
+      
       const existingUser = await databaseService.getUser();
 
       if (existingUser) {
@@ -62,6 +61,14 @@ function RootLayoutNav() {
       dispatch(setLoading(false));
     }
   }, [dispatch]);
+
+  useEffect(() => {
+    // Initialize once when component mounts
+    if (!hasInitialized) {
+      setHasInitialized(true);
+      initializeApp();
+    }
+  }, [hasInitialized, initializeApp]);
 
   // Show loading screen while initializing
   if (isLoading) {

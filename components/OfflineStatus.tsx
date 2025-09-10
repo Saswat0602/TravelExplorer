@@ -1,14 +1,10 @@
-import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useNetworkState, useOfflineQueue } from '../hooks/useOfflineManager';
+import { useNetworkState } from '../hooks/useOfflineManager';
 import { useTheme } from '../hooks/useThemeColor';
 
 export function OfflineStatus() {
   const theme = useTheme();
   const { isOnline, networkState, checkConnectivity } = useNetworkState();
-  const { offlineQueue, syncInProgress, getQueueStatus } = useOfflineQueue();
-
-  const queueStatus = getQueueStatus();
 
   return (
     <View style={[styles.container, { backgroundColor: theme.card }]}>
@@ -30,68 +26,14 @@ export function OfflineStatus() {
           Network: {networkState.type}
         </Text>
         <Text style={[styles.detailText, { color: theme.textSecondary }]}>
-          Queue: {queueStatus.totalItems} items ({queueStatus.pendingItems} pending)
+          Status: {isOnline ? 'Connected' : 'Disconnected'}
         </Text>
-        {syncInProgress && (
-          <Text style={[styles.syncText, { color: theme.primary }]}>
-            🔄 Syncing...
-          </Text>
-        )}
       </View>
     </View>
   );
 }
 
-export function OfflineQueueStatus() {
-  const theme = useTheme();
-  const { offlineQueue, syncInProgress, syncOfflineQueue, clearOfflineQueue } = useOfflineQueue();
 
-  if (offlineQueue.length === 0) {
-    return null;
-  }
-
-  return (
-    <View style={[styles.queueContainer, { backgroundColor: theme.warning }]}>
-      <Text style={[styles.queueTitle, { color: theme.text }]}>
-        📱 Offline Actions ({offlineQueue.length})
-      </Text>
-      
-      <View style={styles.queueActions}>
-        <TouchableOpacity
-          style={[styles.queueButton, { backgroundColor: theme.primary }]}
-          onPress={syncOfflineQueue}
-          disabled={syncInProgress}
-        >
-          <Text style={[styles.queueButtonText, { color: theme.buttonText }]}>
-            {syncInProgress ? 'Syncing...' : 'Sync Now'}
-          </Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity
-          style={[styles.queueButton, styles.clearButton, { borderColor: theme.border }]}
-          onPress={clearOfflineQueue}
-        >
-          <Text style={[styles.queueButtonText, { color: theme.text }]}>
-            Clear
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.queueItems}>
-        {offlineQueue.slice(0, 3).map((item) => (
-          <Text key={item.id} style={[styles.queueItem, { color: theme.textSecondary }]}>
-            • {item.action} ({item.retryCount}/{item.maxRetries} retries)
-          </Text>
-        ))}
-        {offlineQueue.length > 3 && (
-          <Text style={[styles.queueItem, { color: theme.textSecondary }]}>
-            ... and {offlineQueue.length - 3} more
-          </Text>
-        )}
-      </View>
-    </View>
-  );
-}
 
 const styles = StyleSheet.create({
   container: {

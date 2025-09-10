@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useOfflineStatus } from '../hooks/useOfflineStatus';
 import { useTheme } from '../hooks/useThemeColor';
@@ -127,7 +126,7 @@ export function OfflineStatusExample() {
 
           <TouchableOpacity
             style={[styles.actionButton, { backgroundColor: theme.info }]}
-            onPress={showOfflineMessage}
+            onPress={() => showOfflineMessage('You are currently offline')}
           >
             <Ionicons name="information-circle" size={20} color={theme.buttonText} />
             <Text style={[styles.actionButtonText, { color: theme.buttonText }]}>

@@ -16,10 +16,18 @@ export interface Trip {
   userId: number;
   name: string;
   description?: string;
+  destination: string;
+  startLocation: string;
   startDate?: string;
   endDate?: string;
+  duration: number;
+  people: number;
   budget?: number;
+  totalBudget?: number;
   status: 'planning' | 'confirmed' | 'completed';
+  preferences?: string;
+  interests?: string;
+  tripPlanData?: string; // JSON string of TripPlan
   createdAt: string;
   updatedAt: string;
   places?: TripPlace[];

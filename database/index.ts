@@ -1,10 +1,12 @@
 import { databaseManager } from './db';
 import * as appSettingsRepo from './Repository/appSettingsRepository';
 import * as cityRepo from './Repository/cityRepository';
+import * as expenseRepo from './Repository/expenseRepository';
 import * as placeRepo from './Repository/placeRepository';
 import * as searchHistoryRepo from './Repository/searchHistoryRepository';
 import * as tripRepo from './Repository/tripRepository';
 import * as userRepo from './Repository/userRepository';
+import * as weatherRepo from './Repository/weatherRepository';
 import * as wishlistRepo from './Repository/wishlistRepository';
 
 export interface DatabaseService {
@@ -16,9 +18,10 @@ export interface DatabaseService {
     getCities(): Promise<any[]>;
     savePlace(place: any): Promise<void>;
     getPlaces(): Promise<any[]>;
-    addToWishlist(userId: number, itemType: string, itemId: string, name: string): Promise<void>;
+    addToWishlist(userId: number, itemType: string, itemId: string, name: string, itemData?: any): Promise<void>;
     getWishlist(userId: number): Promise<any[]>;
     removeFromWishlist(userId: number, itemType: string, itemId: string): Promise<void>;
+    checkWishlistItem(userId: number, itemType: string, itemId: string): Promise<boolean>;
     createTrip(trip: any): Promise<number>;
     getTrips(userId: number): Promise<any[]>;
     updateTrip(trip: any): Promise<void>;
@@ -29,8 +32,16 @@ export interface DatabaseService {
     getSearchHistory(userId: number): Promise<any[]>;
     getRecentSearches(userId: number, limit?: number): Promise<string[]>;
     clearSearchHistory(userId: number): Promise<void>;
+    deleteSearchHistoryById(historyId: number): Promise<void>;
     saveAppSettings(userId: number, settings: any): Promise<void>;
     getAppSettings(userId: number): Promise<any>;
+    // Weather data methods
+    saveWeatherData(weatherData: any): Promise<void>;
+    getWeatherData(locationKey: string): Promise<any>;
+    getWeatherByCoordinates(lat: number, lon: number): Promise<any>;
+    getWeatherByCity(cityName: string): Promise<any>;
+    updateWeatherData(locationKey: string, weatherData: any): Promise<void>;
+    deleteWeatherData(locationKey: string): Promise<void>;
     clearAllData(): Promise<void>;
 }
 
@@ -47,8 +58,12 @@ class SQLiteDatabaseService implements DatabaseService {
                 await wishlistRepo.createWishlistTable();
                 await tripRepo.createTripTable();
                 await tripRepo.createTripPlacesTable();
+                await expenseRepo.createExpenseCategoriesTable();
+                await expenseRepo.createExpensesTable();
+                await expenseRepo.initializeExpenseCategories();
                 await searchHistoryRepo.createSearchHistoryTable();
                 await appSettingsRepo.createAppSettingsTable();
+                await weatherRepo.createWeatherTable();
             });
 
             console.log('✅ Database initialization completed successfully');
@@ -63,7 +78,12 @@ class SQLiteDatabaseService implements DatabaseService {
     }
 
     async getUser(): Promise<any> {
-        return await userRepo.getLatestUser();
+        try {
+            return await userRepo.getLatestUser();
+        } catch (error) {
+            console.error('❌ Error getting user:', error);
+            return null;
+        }
     }
 
     async updateUserName(id: number, name: string): Promise<void> {
@@ -106,6 +126,10 @@ class SQLiteDatabaseService implements DatabaseService {
         return await wishlistRepo.removeFromWishlist(userId, itemType, itemId);
     }
 
+    async checkWishlistItem(userId: number, itemType: string, itemId: string): Promise<boolean> {
+        return await wishlistRepo.checkWishlistItem(userId, itemType, itemId);
+    }
+
     async createTrip(trip: any): Promise<number> {
         return await tripRepo.createTrip(trip);
     }
@@ -142,8 +166,17 @@ class SQLiteDatabaseService implements DatabaseService {
         return await searchHistoryRepo.clearUserSearchHistory(userId);
     }
 
+    async deleteSearchHistoryById(historyId: number): Promise<void> {
+        return await searchHistoryRepo.deleteSearchHistoryById(historyId);
+    }
+
     async getRecentSearches(userId: number, limit: number = 10): Promise<string[]> {
-        return await searchHistoryRepo.getRecentSearches(userId, limit);
+        try {
+            return await searchHistoryRepo.getRecentSearches(userId, limit);
+        } catch (error) {
+            console.error('❌ Error loading recent searches:', error);
+            return [];
+        }
     }
 
     async saveAppSettings(userId: number, settings: any): Promise<void> {
@@ -152,6 +185,31 @@ class SQLiteDatabaseService implements DatabaseService {
 
     async getAppSettings(userId: number): Promise<any> {
         return await appSettingsRepo.getAppSettingsByUser(userId);
+    }
+
+    // Weather data methods
+    async saveWeatherData(weatherData: any): Promise<void> {
+        return await weatherRepo.saveWeatherData(weatherData);
+    }
+
+    async getWeatherData(locationKey: string): Promise<any> {
+        return await weatherRepo.getWeatherData(locationKey);
+    }
+
+    async getWeatherByCoordinates(lat: number, lon: number): Promise<any> {
+        return await weatherRepo.getWeatherByCoordinates(lat, lon);
+    }
+
+    async getWeatherByCity(cityName: string): Promise<any> {
+        return await weatherRepo.getWeatherByCity(cityName);
+    }
+
+    async updateWeatherData(locationKey: string, weatherData: any): Promise<void> {
+        return await weatherRepo.updateWeatherData(locationKey, weatherData);
+    }
+
+    async deleteWeatherData(locationKey: string): Promise<void> {
+        return await weatherRepo.deleteWeatherData(locationKey);
     }
 
     async clearAllData(): Promise<void> {
@@ -188,5 +246,8 @@ class SQLiteDatabaseService implements DatabaseService {
 export const databaseService = new SQLiteDatabaseService();
 
 // Export all repositories for direct access
-export { appSettingsRepo, cityRepo, placeRepo, searchHistoryRepo, tripRepo, userRepo, wishlistRepo };
+export { appSettingsRepo, cityRepo, expenseRepo, placeRepo, searchHistoryRepo, tripRepo, userRepo, wishlistRepo };
+
+// Export databaseManager for direct access
+    export { databaseManager };
 

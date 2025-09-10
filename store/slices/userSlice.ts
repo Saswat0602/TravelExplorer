@@ -20,6 +20,12 @@ const userSlice = createSlice({
         state.user.updatedAt = new Date().toISOString();
       }
     },
+    updateUser: (state, action: PayloadAction<Partial<User>>) => {
+      if (state.user) {
+        state.user = { ...state.user, ...action.payload };
+        state.user.updatedAt = new Date().toISOString();
+      }
+    },
     setLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;
     },
@@ -35,6 +41,7 @@ const userSlice = createSlice({
 export const {
   setUser,
   updateUserName,
+  updateUser,
   setLoading,
   setError,
   clearUser,

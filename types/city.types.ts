@@ -9,6 +9,52 @@ export interface City {
   longitude: number;
   population?: number;
   region?: string;
+  // Additional properties used in the app
+  description?: string;
+  detailedDescription?: string;
+  locationDetails?: {
+    coordinates: string;
+    address?: string;
+  };
+  heroImages?: string[];
+  imageUrls?: string[];
+  weatherInfo?: {
+    bestWeatherMonths?: string[];
+    currentWeather?: any;
+  };
+  highlights?: string[];
+  topAttractions?: Array<{
+    name: string;
+    description: string;
+    category: string;
+    rating: number;
+    estimatedTime: string;
+    entryFee: string;
+    bestTimeToVisit: string;
+    highlights: string[];
+    tips: string[];
+  }>;
+  localCuisine?: Array<{
+    name: string;
+    description: string;
+    price: string;
+    whereToTry: string;
+    mustTry: boolean;
+    type: string;
+  }>;
+  scenicViewpoints?: Array<{
+    name: string;
+    description: string;
+    location: string;
+    bestTimeToVisit: string;
+    howToReach: string;
+    highlights: string[];
+  }>;
+  travelTips?: {
+    planning?: string[];
+    cultural?: string[];
+    safety?: string[];
+  };
 }
 
 // City data for database storage
@@ -70,11 +116,10 @@ export interface CitiesState {
   searchHistory: string[];
 }
 
-// City details state for Redux
+// City details state for Redux - updated to match slice
 export interface CityDetailsState {
-  currentCity: City | null;
-  weather: any;
-  places: any[];
-  isLoading: boolean;
+  currentCity: CityInfo | null;
+  basicCityInfo: City | null;
+  loading: boolean;
   error: string | null;
 } 

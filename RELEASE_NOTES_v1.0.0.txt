@@ -1,0 +1,15 @@
+<en-GB>
+TravelExplorer v1.0.0 - Initial Release
+
+Discover amazing destinations and plan your next adventure! 
+
+Key Features:
+• Smart city search with autocomplete
+• Real-time weather forecasts
+• Discover popular places and attractions
+• Save favorites to your wishlist
+• Interactive maps
+• Dark/Light mode support
+
+Start exploring the world today!
+</en-GB>

@@ -1,7 +1,7 @@
-import { getDB } from '../db';
+import { databaseManager } from '../db';
 
 export const createAppSettingsTable = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.execAsync(`
             CREATE TABLE IF NOT EXISTS app_settings (
@@ -21,7 +21,7 @@ export const createAppSettingsTable = async () => {
 };
 
 export const saveAppSettings = async (userId: number, settings: any) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync(
             `INSERT OR REPLACE INTO app_settings (user_id, theme, notifications_enabled, location_enabled)
@@ -36,7 +36,7 @@ export const saveAppSettings = async (userId: number, settings: any) => {
 };
 
 export const getAppSettingsByUser = async (userId: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const settings = await db.getFirstAsync(
             'SELECT * FROM app_settings WHERE user_id = ?',
@@ -50,7 +50,7 @@ export const getAppSettingsByUser = async (userId: number) => {
 };
 
 export const updateAppTheme = async (userId: number, theme: string) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync(
             `INSERT OR REPLACE INTO app_settings (user_id, theme, notifications_enabled, location_enabled)
@@ -68,7 +68,7 @@ export const updateAppTheme = async (userId: number, theme: string) => {
 };
 
 export const updateNotificationSettings = async (userId: number, notificationsEnabled: boolean) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync(
             `INSERT OR REPLACE INTO app_settings (user_id, theme, notifications_enabled, location_enabled)
@@ -87,7 +87,7 @@ export const updateNotificationSettings = async (userId: number, notificationsEn
 };
 
 export const updateLocationSettings = async (userId: number, locationEnabled: boolean) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync(
             `INSERT OR REPLACE INTO app_settings (user_id, theme, notifications_enabled, location_enabled)
@@ -106,7 +106,7 @@ export const updateLocationSettings = async (userId: number, locationEnabled: bo
 };
 
 export const getAllAppSettings = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const settings = await db.getAllAsync('SELECT * FROM app_settings ORDER BY updated_at DESC');
         console.log('✅ All app settings fetched:', settings.length);
@@ -118,7 +118,7 @@ export const getAllAppSettings = async () => {
 };
 
 export const deleteAppSettingsByUser = async (userId: number) => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         const result = await db.runAsync('DELETE FROM app_settings WHERE user_id = ?', userId);
         console.log(`✅ App settings for user ${userId} deleted. Rows affected: ${result.changes}`);
@@ -129,7 +129,7 @@ export const deleteAppSettingsByUser = async (userId: number) => {
 };
 
 export const deleteAllAppSettings = async () => {
-    const db = getDB();
+    const db = await databaseManager.getConnection();
     try {
         await db.runAsync('DELETE FROM app_settings');
         console.log('✅ All app settings deleted');

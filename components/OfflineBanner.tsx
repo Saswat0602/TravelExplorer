@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNetworkState } from '../hooks/useOfflineManager';
 import { useTheme } from '../hooks/useThemeColor';
@@ -72,7 +72,7 @@ export function OfflineBanner({ onRetry, showRetryButton = true }: OfflineBanner
         <View style={styles.leftSection}>
           <Ionicons name="cloud-offline" size={20} color={theme.buttonText} />
           <Text style={[styles.text, { color: theme.buttonText }]}>
-            You're offline
+            You&apos;re offline
           </Text>
         </View>
         
